@@ -110,7 +110,15 @@ self.addEventListener('fetch', (event) => {
     url.pathname.startsWith('/icons/') ||
     url.pathname.startsWith('/basis/') ||
     url.pathname.startsWith('/cards/') ||
-    url.pathname.startsWith('/portraits/')
+    url.pathname.startsWith('/portraits/') ||
+    url.pathname.startsWith('/ships/') ||
+    url.pathname.startsWith('/battles/') ||
+    url.pathname.startsWith('/species/') ||
+    url.pathname.startsWith('/droids/') ||
+    url.pathname.startsWith('/arsenal/') ||
+    url.pathname.startsWith('/bestiary/') ||
+    url.pathname.startsWith('/organizations/') ||
+    url.pathname.startsWith('/fonts/')
   ) {
     event.respondWith(
       caches.match(request).then(

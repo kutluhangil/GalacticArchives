@@ -37,7 +37,18 @@
       "en": "Chewbacca, Tarfful, Black Krrsantan, Gungi",
       "tr": "Chewbacca, Tarfful, Kara Krrsantan, Gungi"
     },
-    "appearances": ["ep3", "ep4", "ep5", "ep6", "ep7", "ep8", "ep9", "solo", "clone-wars", "bad-batch"],
+    "appearances": [
+      "rots",
+      "anh",
+      "esb",
+      "rotj",
+      "tfa",
+      "tlj",
+      "tros",
+      "solo",
+      "tcw",
+      "bad-batch"
+    ],
     "source": "wookieepedia:Wookiee"
   },
   {
@@ -78,7 +89,16 @@
       "en": "Hera Syndulla, Cham Syndulla, Aayla Secura, Bib Fortuna",
       "tr": "Hera Syndulla, Cham Syndulla, Aayla Secura, Bib Fortuna"
     },
-    "appearances": ["ep1", "ep2", "ep3", "ep6", "rebels", "bad-batch", "mandalorian", "ahsoka"],
+    "appearances": [
+      "tpm",
+      "aotc",
+      "rots",
+      "rotj",
+      "rebels",
+      "bad-batch",
+      "mandalorian",
+      "ahsoka"
+    ],
     "source": "wookieepedia:Twi'lek"
   },
   {
@@ -119,7 +139,14 @@
       "en": "Darth Maul, Savage Opress, Agen Kolar, Eeth Koth",
       "tr": "Darth Maul, Savage Opress, Agen Kolar, Eeth Koth"
     },
-    "appearances": ["ep1", "ep2", "ep3", "clone-wars", "rebels", "solo"],
+    "appearances": [
+      "tpm",
+      "aotc",
+      "rots",
+      "tcw",
+      "rebels",
+      "solo"
+    ],
     "source": "wookieepedia:Zabrak"
   },
   {
@@ -160,7 +187,13 @@
       "en": "Admiral Gial Ackbar, Admiral Raddus, Quarrie, Nahdar Vebb",
       "tr": "Amiral Gial Ackbar, Amiral Raddus, Quarrie, Nahdar Vebb"
     },
-    "appearances": ["ep6", "ep7", "ep8", "rogue-one", "clone-wars"],
+    "appearances": [
+      "rotj",
+      "tfa",
+      "tlj",
+      "rogue-one",
+      "tcw"
+    ],
     "source": "wookieepedia:Mon_Calamari"
   },
   {
@@ -201,7 +234,10 @@
       "en": "Grand Admiral Thrawn (Mitth'raw'nuruodo), Ar'alani",
       "tr": "Büyük Amiral Thrawn (Mitth'raw'nuruodo), Ar'alani"
     },
-    "appearances": ["rebels", "ahsoka"],
+    "appearances": [
+      "rebels",
+      "ahsoka"
+    ],
     "source": "wookieepedia:Chiss"
   },
   {
@@ -242,7 +278,14 @@
       "en": "Ahsoka Tano, Shaak Ti, Kirana Ti",
       "tr": "Ahsoka Tano, Shaak Ti, Kirana Ti"
     },
-    "appearances": ["ep2", "ep3", "clone-wars", "rebels", "mandalorian", "ahsoka"],
+    "appearances": [
+      "aotc",
+      "rots",
+      "tcw",
+      "rebels",
+      "mandalorian",
+      "ahsoka"
+    ],
     "source": "wookieepedia:Togruta"
   },
   {
@@ -283,7 +326,13 @@
       "en": "Greedo, Onaconda Farr, Wald, Tsoklo",
       "tr": "Greedo, Onaconda Farr, Wald, Tsoklo"
     },
-    "appearances": ["ep4", "ep1", "ep2", "clone-wars", "mandalorian"],
+    "appearances": [
+      "anh",
+      "tpm",
+      "aotc",
+      "tcw",
+      "mandalorian"
+    ],
     "source": "wookieepedia:Rodian"
   },
   {
@@ -324,7 +373,13 @@
       "en": "Jabba Desilijic Tiure, Gardulla the Hutt, Rotta, Gorga",
       "tr": "Jabba the Hutt, Gardulla the Hutt, Rotta, Gorga"
     },
-    "appearances": ["ep4", "ep6", "ep1", "clone-wars", "book-of-boba-fett"],
+    "appearances": [
+      "anh",
+      "rotj",
+      "tpm",
+      "tcw",
+      "bobf"
+    ],
     "source": "wookieepedia:Hutt"
   },
   {
@@ -365,7 +420,13 @@
       "en": "Bossk, Garnac, Dokk Strassi, Qyzen Fess",
       "tr": "Bossk, Garnac, Dokk Strassi, Qyzen Fess"
     },
-    "appearances": ["ep5", "ep6", "clone-wars", "mandalorian", "book-of-boba-fett"],
+    "appearances": [
+      "esb",
+      "rotj",
+      "tcw",
+      "mandalorian",
+      "bobf"
+    ],
     "source": "wookieepedia:Trandoshan"
   },
   {
@@ -406,7 +467,11 @@
       "en": "Prime Minister Lama Su, Taun We, Nala Se, Halle Burtoni",
       "tr": "Başbakan Lama Su, Taun We, Nala Se, Halle Burtoni"
     },
-    "appearances": ["ep2", "clone-wars", "bad-batch"],
+    "appearances": [
+      "aotc",
+      "tcw",
+      "bad-batch"
+    ],
     "source": "wookieepedia:Kaminoan"
   },
   {
@@ -447,7 +512,12 @@
       "en": "Plo Koon, Sha Koon, Tol Braga",
       "tr": "Plo Koon, Sha Koon, Tol Braga"
     },
-    "appearances": ["ep1", "ep2", "ep3", "clone-wars"],
+    "appearances": [
+      "tpm",
+      "aotc",
+      "rots",
+      "tcw"
+    ],
     "source": "wookieepedia:Kel_Dor"
   },
   {
@@ -488,7 +558,11 @@
       "en": "Wicket W. Warrick, Chief Chirpa, Logray, Teebo",
       "tr": "Wicket W. Warrick, Şef Chirpa, Logray, Teebo"
     },
-    "appearances": ["ep6", "ep9", "forces-of-destiny"],
+    "appearances": [
+      "rotj",
+      "tros",
+      "forces-of-destiny"
+    ],
     "source": "wookieepedia:Ewok"
   }
 ]

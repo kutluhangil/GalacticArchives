@@ -28,6 +28,8 @@ const CATEGORY_LABEL: Record<string, { en: string; tr: string }> = {
 export default function Timeline() {
   const lang = useApp((s) => s.lang)
   const [events, setEvents] = useState<TimelineEvent[]>([])
+  const [loaded, setLoaded] = useState(false)
+  const [loadError, setLoadError] = useState(false)
   const [filterCategory, setFilterCategory] = useState<string>('all')
   /** the event the reader is currently level with, from the observer below */
   const [activeId, setActiveId] = useState<string | null>(null)
@@ -35,7 +37,21 @@ export default function Timeline() {
   const scrollerRef = useRef<HTMLDivElement>(null)
 
   useEffect(() => {
-    loadTimelineEvents().then(setEvents)
+    let cancelled = false
+    loadTimelineEvents()
+      .then((data) => {
+        if (cancelled) return
+        setEvents(data)
+        setLoaded(true)
+      })
+      .catch(() => {
+        if (cancelled) return
+        setLoadError(true)
+        setLoaded(true)
+      })
+    return () => {
+      cancelled = true
+    }
   }, [])
 
   useEffect(() => {
@@ -73,7 +89,8 @@ export default function Timeline() {
     let frame = 0
     const measure = () => {
       frame = 0
-      const middle = scroller.clientHeight / 2
+      const scrollerRect = scroller.getBoundingClientRect()
+      const middle = scrollerRect.top + scroller.clientHeight / 2
       let closest: { id: string; distance: number } | null = null
       for (const node of list.querySelectorAll<HTMLElement>('[data-event-id]')) {
         const rect = node.getBoundingClientRect()
@@ -91,8 +108,10 @@ export default function Timeline() {
 
     measure()
     scroller.addEventListener('scroll', onScroll, { passive: true })
+    window.addEventListener('resize', onScroll, { passive: true })
     return () => {
       scroller.removeEventListener('scroll', onScroll)
+      window.removeEventListener('resize', onScroll)
       if (frame) cancelAnimationFrame(frame)
     }
   }, [sections])
@@ -158,6 +177,32 @@ export default function Timeline() {
           </div>
         </div>
 
+        {sections.length > 0 && (
+          <nav
+            aria-label={lang === 'tr' ? 'Hızlı dönem geçişi' : 'Quick era jump'}
+            className="sticky top-16 z-20 -mx-4 mt-4 flex gap-1.5 overflow-x-auto border-y border-white/10 bg-space/95 px-4 py-2 backdrop-blur-md lg:hidden"
+          >
+            {sections.map((section) => {
+              const current = section.era === activeEra
+              return (
+                <button
+                  key={section.era}
+                  type="button"
+                  onClick={() => jumpToEra(section.era)}
+                  aria-current={current ? 'true' : undefined}
+                  className={`shrink-0 rounded border px-2.5 py-1 font-hud text-[10px] uppercase tracking-wider transition-colors ${
+                    current
+                      ? 'border-star-gold/50 bg-star-gold/15 text-star-gold'
+                      : 'border-white/10 bg-black/40 text-slate-400 hover:text-slate-200'
+                  }`}
+                >
+                  {ERA_SHORT[section.era][lang]}
+                </button>
+              )
+            })}
+          </nav>
+        )}
+
         <div className="mt-8 grid gap-8 lg:grid-cols-[180px_minmax(0,1fr)]">
           {/* Era rail: where the reader is in the chronology, and a way to move */}
           <nav
@@ -170,18 +215,19 @@ export default function Timeline() {
                 return (
                   <button
                     key={section.era}
+                    type="button"
                     onClick={() => jumpToEra(section.era)}
                     aria-current={current ? 'true' : undefined}
                     className={`block w-full border-l-2 py-1.5 pl-3 text-left transition-colors ${
                       current
                         ? 'border-star-gold text-star-gold'
-                        : 'border-white/10 text-slate-500 hover:border-white/30 hover:text-slate-300'
+                        : 'border-white/10 text-slate-400 hover:border-white/30 hover:text-slate-200'
                     }`}
                   >
                     <span className="block font-hud text-[11px] uppercase tracking-wider">
                       {ERA_SHORT[section.era][lang]}
                     </span>
-                    <span className="block text-[10px] text-slate-600">{section.range}</span>
+                    <span className="block text-[10px] text-slate-400 tabular-nums">{section.range}</span>
                   </button>
                 )
               })}
@@ -194,9 +240,9 @@ export default function Timeline() {
             {sections.map((section) => (
               <section key={section.era} id={`era-${section.era}`} className="mb-10 scroll-mt-4">
                 <div className="sticky top-0 z-10 -mx-2 mb-4 bg-space/95 px-2 py-3 backdrop-blur-xs">
-                  <h2 className="font-hud text-[10px] uppercase tracking-[0.35em] text-slate-500">
+                  <h2 className="font-hud text-[10px] uppercase tracking-[0.35em] text-slate-400">
                     {ERA_SHORT[section.era][lang]}
-                    <span className="ml-2 text-slate-600">{section.range}</span>
+                    <span className="ml-2 text-slate-400 tabular-nums">{section.range}</span>
                   </h2>
                 </div>
 
@@ -222,7 +268,7 @@ export default function Timeline() {
                           }`}
                         >
                           <div className="flex flex-wrap items-center justify-between gap-2">
-                            <span className="font-hud text-xs font-bold tracking-widest text-star-gold">
+                            <span className="font-hud text-xs font-bold tracking-widest text-star-gold tabular-nums">
                               {evt.yearLabel}
                             </span>
                             <span className="rounded bg-white/5 px-2 py-0.5 font-hud text-[9px] uppercase tracking-wider text-holo-cyan">
@@ -257,10 +303,22 @@ export default function Timeline() {
               </section>
             ))}
 
-            {sections.length === 0 && (
-              <p className="py-12 text-center font-hud text-[12px] text-slate-500">
-                {lang === 'tr' ? 'Bu filtre için olay yok.' : 'No events match this filter.'}
+            {loadError ? (
+              <p className="rounded-lg border border-red-400/20 bg-red-950/20 px-4 py-3 text-center font-hud text-[12px] text-red-300">
+                {lang === 'tr' ? 'Zaman çizelgesi olayları yüklenemedi.' : 'Failed to load timeline events.'}
               </p>
+            ) : !loaded ? (
+              <div className="space-y-4">
+                {[0, 1, 2].map((n) => (
+                  <div key={n} className="h-28 animate-pulse rounded-lg border border-white/10 bg-white/5" />
+                ))}
+              </div>
+            ) : (
+              sections.length === 0 && (
+                <p className="py-12 text-center font-hud text-[12px] text-slate-400">
+                  {lang === 'tr' ? 'Bu filtre için olay yok.' : 'No events match this filter.'}
+                </p>
+              )
             )}
           </div>
         </div>

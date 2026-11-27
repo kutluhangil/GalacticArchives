@@ -3,7 +3,7 @@
 // and a soft camera follow. Everything with a name is clickable.
 
 import * as THREE from 'three'
-import type { CelestialBody, EraId } from '../../types/lore'
+import type { CelestialBody, EraId, Localized } from '../../types/lore'
 import { rendersAsRubble, stationsForHost } from '../lore'
 import { EngineBase, type BaseCallbacks } from './engine-base'
 import { buildAsteroidField, buildStationBody, buildTraffic, type TrafficSystem } from './effects'
@@ -11,12 +11,15 @@ import { makeBodyMaterial, seedFrom, type SunLight } from './body-material'
 
 export interface SystemCallbacks extends BaseCallbacks {
   onSelectBody?: (id: string) => void
-  onLabelPositions?: (labels: { id: string; name: string; x: number; y: number; visible: boolean; minor?: boolean }[]) => void
+  onLabelPositions?: (
+    labels: { id: string; name: string; x: number; y: number; visible: boolean; minor?: boolean; navigable?: boolean }[],
+  ) => void
 }
 
 interface OrbitingBody {
   id: string
   name: string
+  names?: Localized
   anchor: THREE.Object3D
   spin?: THREE.Object3D
   orbitRadius: number
@@ -24,6 +27,7 @@ interface OrbitingBody {
   phase: number
   parent?: OrbitingBody
   minor?: boolean
+  navigable?: boolean
   /** world-space radius of the drawn body — sets the fly-to arrival distance */
   bodyRadius: number
 }
@@ -50,6 +54,7 @@ export class SystemEngine extends EngineBase {
   private lastWall = 0
   private lastTarget = new THREE.Vector3()
   private followInitialized = false
+  private downPos: { x: number; y: number } | null = null
 
   constructor(canvas: HTMLCanvasElement, cb: SystemCallbacks) {
     super(canvas, cb)
@@ -65,8 +70,22 @@ export class SystemEngine extends EngineBase {
     this.buildSuns(primary)
     this.buildPlanet(primary, era, lang)
     this.canvas.addEventListener('pointerdown', this.onPointerDown)
+    this.canvas.addEventListener('pointerup', this.onPointerUp)
     this.canvas.addEventListener('pointermove', this.onPointerMove)
     this.start()
+  }
+
+  override resetView() {
+    const target = this.planetBody ? this.planetBody.anchor.position.clone() : new THREE.Vector3()
+    this.followInitialized = false
+    super.resetView(target.clone().add(new THREE.Vector3(0, 14, 26)), target)
+  }
+
+  /** Update orbiting body labels in place without rebuilding the WebGL context. */
+  setLang(lang: 'en' | 'tr') {
+    for (const b of this.bodies) {
+      if (b.names) b.name = b.names[lang]
+    }
   }
 
   /** Close on one orbiting body; the planet view picks the camera up from the
@@ -119,10 +138,12 @@ export class SystemEngine extends EngineBase {
     const planet: OrbitingBody = {
       id: body.id,
       name: body.names[lang],
+      names: body.names,
       anchor,
       orbitRadius,
       periodDays: 300,
       phase: seedFrom(body.id),
+      navigable: true,
       bodyRadius: 1.1,
     }
     this.bodies.push(planet)
@@ -169,6 +190,7 @@ export class SystemEngine extends EngineBase {
       this.bodies.push({
         id: moon.id,
         name: moon.names[lang],
+        names: moon.names,
         anchor: mesh,
         spin: mesh,
         orbitRadius: 2.4 + i * 1.0,
@@ -176,6 +198,7 @@ export class SystemEngine extends EngineBase {
         phase: (i / Math.max(detail.length, 1)) * Math.PI * 2,
         parent: planet,
         minor: true,
+        navigable: true,
         bodyRadius: 0.34,
       })
     })
@@ -194,6 +217,7 @@ export class SystemEngine extends EngineBase {
         phase: (i / Math.max(plainCount, 1)) * Math.PI * 2,
         parent: planet,
         minor: true,
+        navigable: false,
         bodyRadius: 0.16 + (i % 2) * 0.05,
       })
     }
@@ -210,12 +234,14 @@ export class SystemEngine extends EngineBase {
       this.bodies.push({
         id: station.id,
         name: station.names[lang],
+        names: station.names,
         anchor: ds.object,
         orbitRadius: 4.4 + i * 1.2,
         periodDays: 14 + i * 6,
         phase: 2.2 + i,
         parent: planet,
         minor: true,
+        navigable: true,
         bodyRadius: 0.42,
       })
     })
@@ -253,6 +279,15 @@ export class SystemEngine extends EngineBase {
 
   private onPointerDown = (e: PointerEvent) => {
     if (e.button !== 0) return
+    this.downPos = { x: e.clientX, y: e.clientY }
+  }
+
+  private onPointerUp = (e: PointerEvent) => {
+    if (e.button !== 0 || !this.downPos) return
+    const dx = e.clientX - this.downPos.x
+    const dy = e.clientY - this.downPos.y
+    this.downPos = null
+    if (dx * dx + dy * dy > 36) return
     const rect = this.canvas.getBoundingClientRect()
     this.pointer.set(
       ((e.clientX - rect.left) / rect.width) * 2 - 1,
@@ -336,6 +371,7 @@ export class SystemEngine extends EngineBase {
               y: -proj.y * half.h + half.h - 26,
               visible: proj.z < 1,
               minor: b.minor,
+              navigable: b.navigable,
             }
           }),
       )
@@ -344,6 +380,7 @@ export class SystemEngine extends EngineBase {
 
   dispose() {
     this.canvas.removeEventListener('pointerdown', this.onPointerDown)
+    this.canvas.removeEventListener('pointerup', this.onPointerUp)
     this.canvas.removeEventListener('pointermove', this.onPointerMove)
     super.dispose()
   }

@@ -1,11 +1,14 @@
 // Generate unified photographic archival portraits for all 12 Star Wars droids.
 import fs from 'fs'
+import os from 'os'
 import path from 'path'
+import { fileURLToPath } from 'url'
 import sharp from 'sharp'
 import https from 'https'
 
-const OUT_DIR = '/Volumes/ProjectClaude/GalacticArchives/app/public/droids'
-const RAW_DIR = '/tmp/droids_raw'
+const __dirname = path.dirname(fileURLToPath(import.meta.url))
+const OUT_DIR = path.resolve(__dirname, '..', 'public', 'droids')
+const RAW_DIR = path.join(os.tmpdir(), 'droids_raw')
 
 const DROIDS = [
   {

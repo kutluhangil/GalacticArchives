@@ -2,11 +2,21 @@
 // boundary (a class) and this hook-using function component don't share a
 // module — react-refresh needs component-only modules for fast refresh.
 
+import { Link, useInRouterContext } from 'react-router'
 import { t } from '../lib/ui-strings'
 import { useApp } from '../state/app'
 
-export default function ErrorFallback({ error }: { error: Error | null }) {
+export default function ErrorFallback({
+  error,
+  onReset,
+}: {
+  error: Error | null
+  onReset?: () => void
+}) {
   const lang = useApp((s) => s.lang)
+  const inRouter = useInRouterContext()
+  const homeCls =
+    'rounded border border-white/10 bg-black/30 px-3 py-1.5 text-[12px] text-slate-300 transition-colors hover:text-holo-cyan'
   return (
     <div className="flex h-full w-full items-center justify-center bg-space p-6">
       <div className="w-[420px] max-w-full rounded-lg border border-holo-cyan/20 bg-panel/80 p-6 text-center backdrop-blur-md">
@@ -15,7 +25,7 @@ export default function ErrorFallback({ error }: { error: Error | null }) {
         </h1>
         <p className="mt-3 text-[13px] leading-relaxed text-slate-400">{t('errorBody', lang)}</p>
         {error?.message && (
-          <p className="mt-3 truncate font-mono text-[10px] text-slate-600" title={error.message}>
+          <p className="mt-3 truncate font-mono text-[10px] text-slate-400" title={error.message}>
             {error.message}
           </p>
         )}
@@ -26,12 +36,15 @@ export default function ErrorFallback({ error }: { error: Error | null }) {
           >
             {t('errorReload', lang)}
           </button>
-          <a
-            href="/galaxy"
-            className="rounded border border-white/10 bg-black/30 px-3 py-1.5 text-[12px] text-slate-300 transition-colors hover:text-holo-cyan"
-          >
-            {t('errorHome', lang)}
-          </a>
+          {inRouter ? (
+            <Link to="/galaxy" onClick={onReset} className={homeCls}>
+              {t('errorHome', lang)}
+            </Link>
+          ) : (
+            <a href="/galaxy" onClick={onReset} className={homeCls}>
+              {t('errorHome', lang)}
+            </a>
+          )}
         </div>
       </div>
     </div>

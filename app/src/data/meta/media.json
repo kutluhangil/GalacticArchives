@@ -5,7 +5,7 @@
   { "id": "solo", "type": "film", "title": { "en": "Solo: A Star Wars Story", "tr": "Solo: Bir Star Wars Hikayesi" }, "year": "2018" },
   { "id": "rogue-one", "type": "film", "title": { "en": "Rogue One: A Star Wars Story", "tr": "Rogue One: Bir Star Wars Hikayesi" }, "year": "2016" },
   { "id": "anh", "type": "film", "title": { "en": "Episode IV — A New Hope", "tr": "Bölüm IV — Yeni Bir Umut" }, "year": "1977" },
-  { "id": "esb", "type": "film", "title": { "en": "Episode V — The Empire Strikes Back", "tr": "Bölüm V — İmparator'un Dönüşü" }, "year": "1980" },
+  { "id": "esb", "type": "film", "title": { "en": "Episode V — The Empire Strikes Back", "tr": "Bölüm V — İmparator" }, "year": "1980" },
   { "id": "rotj", "type": "film", "title": { "en": "Episode VI — Return of the Jedi", "tr": "Bölüm VI — Jedi'ın Dönüşü" }, "year": "1983" },
   { "id": "tfa", "type": "film", "title": { "en": "Episode VII — The Force Awakens", "tr": "Bölüm VII — Güç Uyanıyor" }, "year": "2015" },
   { "id": "tlj", "type": "film", "title": { "en": "Episode VIII — The Last Jedi", "tr": "Bölüm VIII — Son Jedi" }, "year": "2017" },
@@ -24,5 +24,17 @@
   { "id": "jedi-fallen-order", "type": "game", "title": { "en": "Jedi: Fallen Order / Survivor", "tr": "Jedi: Fallen Order / Survivor" }, "year": "2019–2023" },
   { "id": "kotor", "type": "game", "title": { "en": "Knights of the Old Republic", "tr": "Knights of the Old Republic" }, "year": "2003" },
   { "id": "kotor2", "type": "game", "title": { "en": "KotOR II — The Sith Lords", "tr": "KotOR II — The Sith Lords" }, "year": "2004" },
-  { "id": "swtor", "type": "game", "title": { "en": "The Old Republic", "tr": "The Old Republic" }, "year": "2011" }
+  { "id": "swtor", "type": "game", "title": { "en": "The Old Republic", "tr": "The Old Republic" }, "year": "2011" },
+  { "id": "the-acolyte", "type": "series", "title": { "en": "The Acolyte", "tr": "The Acolyte" }, "year": "2024" },
+  { "id": "resistance", "type": "series", "title": { "en": "Star Wars Resistance", "tr": "Star Wars Resistance" }, "year": "2018–2020" },
+  { "id": "tales-of-the-jedi", "type": "series", "title": { "en": "Tales of the Jedi", "tr": "Tales of the Jedi" }, "year": "2022" },
+  { "id": "tales-of-the-empire", "type": "series", "title": { "en": "Tales of the Empire", "tr": "Tales of the Empire" }, "year": "2024" },
+  { "id": "forces-of-destiny", "type": "series", "title": { "en": "Forces of Destiny", "tr": "Forces of Destiny" }, "year": "2017–2018" },
+  { "id": "squadrons", "type": "game", "title": { "en": "Star Wars: Squadrons", "tr": "Star Wars: Squadrons" }, "year": "2020" },
+  { "id": "outlaws", "type": "game", "title": { "en": "Star Wars Outlaws", "tr": "Star Wars Outlaws" }, "year": "2024" },
+  { "id": "galaxy-of-heroes", "type": "game", "title": { "en": "Galaxy of Heroes", "tr": "Galaxy of Heroes" }, "year": "2015–" },
+  { "id": "shadows-of-the-empire", "type": "book", "title": { "en": "Shadows of the Empire", "tr": "İmparatorluğun Gölgeleri" }, "year": "1996" },
+  { "id": "thrawn-alliances", "type": "book", "title": { "en": "Thrawn: Alliances", "tr": "Thrawn: İttifaklar" }, "year": "2018" },
+  { "id": "rise-of-kylo-ren", "type": "comic", "title": { "en": "The Rise of Kylo Ren", "tr": "Kylo Ren'in Yükselişi" }, "year": "2019–2020" },
+  { "id": "war-of-the-bounty-hunters", "type": "comic", "title": { "en": "War of the Bounty Hunters", "tr": "Ödül Avcıları Savaşı" }, "year": "2021" }
 ]

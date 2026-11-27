@@ -3,7 +3,7 @@
 // speaker can still find "Ölüm Yıldızı" by typing "death star".
 
 import { useEffect, useMemo, useState } from 'react'
-import { Link } from 'react-router'
+import { Link, useSearchParams } from 'react-router'
 import Fuse from 'fuse.js'
 import type { ArsenalItem, Battle, BestiaryCreature, CelestialBody, Character, Droid, Organization, Species, Starship } from '../types/lore'
 import {
@@ -57,8 +57,38 @@ function bodyEntries(bodies: CelestialBody[]): Entry[] {
  *  keeps it clear of every real sector name. */
 const UNPLACED = 'unplaced:no-sector'
 
+/** Battles that already have shipped WebP illustrations on disk. */
+const SHIPPED_BATTLE_ART = new Set([
+  'battle-of-coruscant',
+  'battle-of-endor',
+  'battle-of-geonosis',
+  'battle-of-hoth',
+  'battle-of-jakku',
+  'battle-of-scarif',
+  'battle-of-yavin',
+  'siege-of-mandalore',
+])
+
+const DANGER_LABELS: Record<string, { tr: string; en: string }> = {
+  lethal: { tr: 'Ölümcül', en: 'Lethal' },
+  extreme: { tr: 'Aşırı Tehlike', en: 'Extreme' },
+  high: { tr: 'Yüksek', en: 'High' },
+  moderate: { tr: 'Orta', en: 'Moderate' },
+  low: { tr: 'Düşük', en: 'Low' },
+}
+
+const DROID_CLASS_SHORT: Record<string, { tr: string; en: string }> = {
+  'class-1': { tr: 'Sınıf I', en: 'Class I' },
+  'class-2': { tr: 'Sınıf II', en: 'Class II' },
+  'class-3': { tr: 'Sınıf III', en: 'Class III' },
+  'class-4': { tr: 'Sınıf IV', en: 'Class IV' },
+  'class-5': { tr: 'Sınıf V', en: 'Class V' },
+}
+
 export default function Holocron() {
   const lang = useApp((s) => s.lang)
+  const legends = useApp((s) => s.legends)
+  const [searchParams, setSearchParams] = useSearchParams()
   const [bodies, setBodies] = useState<CelestialBody[]>([])
   const [characters, setCharacters] = useState<Character[]>([])
   const [starships, setStarships] = useState<Starship[]>([])
@@ -68,6 +98,8 @@ export default function Holocron() {
   const [arsenalList, setArsenalList] = useState<ArsenalItem[]>([])
   const [bestiaryList, setBestiaryList] = useState<BestiaryCreature[]>([])
   const [orgList, setOrgList] = useState<Organization[]>([])
+  const [loading, setLoading] = useState(true)
+  const [loadError, setLoadError] = useState(false)
   const [selectedStarship, setSelectedStarship] = useState<Starship | null>(null)
   const [selectedSpecies, setSelectedSpecies] = useState<Species | null>(null)
   const [selectedDroid, setSelectedDroid] = useState<Droid | null>(null)
@@ -78,30 +110,72 @@ export default function Holocron() {
   const [arsenalCategoryFilter, setArsenalCategoryFilter] = useState<string>('')
   const [threatFilter, setThreatFilter] = useState<string>('')
   const [orgTypeFilter, setOrgTypeFilter] = useState<string>('')
-  const [query, setQuery] = useState('')
-  const [region, setRegion] = useState('')
-  const [sector, setSector] = useState('')
-  const [mediaId, setMediaId] = useState('')
+  const query = searchParams.get('q') ?? ''
+  const region = searchParams.get('region') ?? ''
+  const sector = searchParams.get('sector') ?? ''
+  const mediaId = searchParams.get('media') ?? ''
+  const setFilterParam = (key: 'q' | 'region' | 'sector' | 'media', val: string) => {
+    setSearchParams((prev) => {
+      const next = new URLSearchParams(prev)
+      if (val) next.set(key, val)
+      else next.delete(key)
+      return next
+    }, { replace: true })
+  }
+  const setQuery = (val: string) => setFilterParam('q', val)
+  const setRegion = (val: string) => setFilterParam('region', val)
+  const setSector = (val: string) => setFilterParam('sector', val)
+  const setMediaId = (val: string) => setFilterParam('media', val)
   const [quizOpen, setQuizOpen] = useState(false)
 
   useEffect(() => {
-    loadAllPlanets().then((planets) => {
-      const moons = planets.flatMap((p) => p.moonsDetail ?? [])
-      setBodies([...planets, ...moons, ...stations])
-    })
-    loadCharacters().then(setCharacters)
-    loadStarships().then(setStarships)
-    loadBattles().then(setBattles)
-    loadSpecies().then(setSpeciesList)
-    loadDroids().then(setDroids)
-    loadArsenal().then(setArsenalList)
-    loadBestiary().then(setBestiaryList)
-    loadOrganizations().then(setOrgList)
+    let cancelled = false
+    Promise.all([
+      loadAllPlanets().then((planets) => {
+        const moons = planets.flatMap((p) => p.moonsDetail ?? [])
+        return [...planets, ...moons, ...stations]
+      }),
+      loadCharacters(),
+      loadStarships(),
+      loadBattles(),
+      loadSpecies(),
+      loadDroids(),
+      loadArsenal(),
+      loadBestiary(),
+      loadOrganizations(),
+    ])
+      .then(([allBodies, chars, ships, bat, spec, dr, ars, best, orgs]) => {
+        if (cancelled) return
+        setBodies(allBodies)
+        setCharacters(chars)
+        setStarships(ships)
+        setBattles(bat)
+        setSpeciesList(spec)
+        setDroids(dr)
+        setArsenalList(ars)
+        setBestiaryList(best)
+        setOrgList(orgs)
+        setLoading(false)
+      })
+      .catch(() => {
+        if (!cancelled) {
+          setLoadError(true)
+          setLoading(false)
+        }
+      })
+    return () => {
+      cancelled = true
+    }
   }, [])
+
+  const visibleBodies = useMemo(
+    () => bodies.filter((b) => legends || b.continuity !== 'legends'),
+    [bodies, legends],
+  )
 
   const entries = useMemo<Entry[]>(
     () => [
-      ...bodyEntries(bodies),
+      ...bodyEntries(visibleBodies),
       ...characters.map((character) => ({ kind: 'character' as const, id: character.id, character })),
       ...starships.map((starship) => ({ kind: 'starship' as const, id: starship.id, starship })),
       ...battles.map((battle) => ({ kind: 'battle' as const, id: battle.id, battle })),
@@ -111,7 +185,7 @@ export default function Holocron() {
       ...bestiaryList.map((creature) => ({ kind: 'bestiary' as const, id: creature.id, creature })),
       ...orgList.map((org) => ({ kind: 'organization' as const, id: org.id, org })),
     ],
-    [bodies, characters, starships, battles, speciesList, droids, arsenalList, bestiaryList, orgList],
+    [visibleBodies, characters, starships, battles, speciesList, droids, arsenalList, bestiaryList, orgList],
   )
 
   const fuse = useMemo(
@@ -152,8 +226,8 @@ export default function Holocron() {
   // Canon states no sector borders, so the sector is an axis rather than a map
   // layer: the worlds the archive holds name 60 of them, listed with their
   // counts, plus the worlds canon leaves unplaced.
-  const sectors = useMemo(() => sectorsIn(bodies), [bodies])
-  const unplacedCount = useMemo(() => bodies.filter((b) => !b.sector).length, [bodies])
+  const sectors = useMemo(() => sectorsIn(visibleBodies), [visibleBodies])
+  const unplacedCount = useMemo(() => visibleBodies.filter((b) => !b.sector).length, [visibleBodies])
 
   const results = useMemo(() => {
     const base = query.trim() ? fuse.search(query.trim()).map((r) => r.item) : entries
@@ -204,22 +278,32 @@ export default function Holocron() {
   const ships = results.filter((e): e is Extract<Entry, { kind: 'starship' }> => e.kind === 'starship')
   const conflictList = results.filter((e): e is Extract<Entry, { kind: 'battle' }> => e.kind === 'battle')
   const speciesEntries = results.filter((e): e is Extract<Entry, { kind: 'species' }> => e.kind === 'species')
-  const droidEntries = results.filter(
-    (e): e is Extract<Entry, { kind: 'droid' }> =>
-      e.kind === 'droid' && (!droidClassFilter || e.droid.droidClass === droidClassFilter),
+  const baseDroidEntries = results.filter((e): e is Extract<Entry, { kind: 'droid' }> => e.kind === 'droid')
+  const droidEntries = baseDroidEntries.filter(
+    (e) => !droidClassFilter || e.droid.droidClass === droidClassFilter,
   )
-  const arsenalEntries = results.filter(
-    (e): e is Extract<Entry, { kind: 'arsenal' }> =>
-      e.kind === 'arsenal' && (!arsenalCategoryFilter || e.item.category === arsenalCategoryFilter),
+  const baseArsenalEntries = results.filter((e): e is Extract<Entry, { kind: 'arsenal' }> => e.kind === 'arsenal')
+  const arsenalEntries = baseArsenalEntries.filter(
+    (e) => !arsenalCategoryFilter || e.item.category === arsenalCategoryFilter,
   )
-  const bestiaryEntries = results.filter(
-    (e): e is Extract<Entry, { kind: 'bestiary' }> =>
-      e.kind === 'bestiary' && (!threatFilter || e.creature.dangerLevel === threatFilter),
+  const baseBestiaryEntries = results.filter((e): e is Extract<Entry, { kind: 'bestiary' }> => e.kind === 'bestiary')
+  const bestiaryEntries = baseBestiaryEntries.filter(
+    (e) => !threatFilter || e.creature.dangerLevel === threatFilter,
   )
-  const orgEntries = results.filter(
-    (e): e is Extract<Entry, { kind: 'organization' }> =>
-      e.kind === 'organization' && (!orgTypeFilter || e.org.type === orgTypeFilter),
+  const baseOrgEntries = results.filter((e): e is Extract<Entry, { kind: 'organization' }> => e.kind === 'organization')
+  const orgEntries = baseOrgEntries.filter(
+    (e) => !orgTypeFilter || e.org.type === orgTypeFilter,
   )
+  const totalVisible =
+    worlds.length +
+    figures.length +
+    ships.length +
+    conflictList.length +
+    speciesEntries.length +
+    droidEntries.length +
+    arsenalEntries.length +
+    bestiaryEntries.length +
+    orgEntries.length
 
 
 
@@ -229,7 +313,7 @@ export default function Holocron() {
       <header className="mb-8 flex flex-wrap items-baseline justify-between gap-4">
         <div>
           <h1 className="font-display text-3xl tracking-[0.22em] text-star-gold">
-            {t('holocron', lang).toUpperCase()}
+            {t('holocron', lang).toLocaleUpperCase(lang)}
           </h1>
           <p className="mt-2 font-hud text-[13px] tracking-wide text-slate-400">
             {t('holocronIntro', lang)}
@@ -301,12 +385,24 @@ export default function Holocron() {
         </select>
       </div>
 
-      <p className="mb-4 font-hud text-[11px] uppercase tracking-[0.3em] text-slate-400">
-        {results.length} {t('resultCount', lang)}
-      </p>
+      {loading ? (
+        <p className="animate-pulse py-12 text-center font-hud text-[12px] tracking-[0.3em] text-holo-cyan">
+          {t('loading', lang)}
+        </p>
+      ) : loadError ? (
+        <p className="py-12 text-center text-[13px] text-red-400">
+          {lang === 'tr' ? 'Arşiv verileri yüklenemedi.' : 'Failed to load archive records.'}
+        </p>
+      ) : (
+        <>
+          <p className="mb-4 font-hud text-[11px] uppercase tracking-[0.3em] text-slate-400 tabular-nums">
+            {totalVisible} {t('resultCount', lang)}
+          </p>
 
-      {results.length === 0 && (
-        <p className="py-12 text-center text-[13px] text-slate-400">{t('noResults', lang)}</p>
+          {totalVisible === 0 && (
+            <p className="py-12 text-center text-[13px] text-slate-400">{t('noResults', lang)}</p>
+          )}
+        </>
       )}
 
       {worlds.length > 0 && (
@@ -343,7 +439,7 @@ export default function Holocron() {
                 />
                 <div className="bg-panel/90 px-2.5 py-2">
                   <div className="font-display text-[12px] tracking-[0.16em] text-slate-100">
-                    {L(body.names, lang).toUpperCase()}
+                    {L(body.names, lang).toLocaleUpperCase(lang)}
                   </div>
                   <div className="mt-0.5 font-hud text-[10px] tracking-[0.18em] text-slate-400">
                     {L(regions.find((r) => r.id === body.region)?.names, lang)}
@@ -442,21 +538,23 @@ export default function Holocron() {
                   >
                     <span className="text-3xl text-sith-red/70">⚔</span>
                     <span className="font-display text-[12px] tracking-[0.3em] text-slate-400">
-                      {L(battle.locationName, lang).toUpperCase()}
+                      {L(battle.locationName, lang).toLocaleUpperCase(lang)}
                     </span>
                   </div>
-                  <img
-                    src={`/battles/${battle.id}.webp`}
-                    alt={L(battle.names, lang)}
-                    width={800}
-                    height={450}
-                    loading="lazy"
-                    decoding="async"
-                    onError={(e) => {
-                      e.currentTarget.style.display = 'none'
-                    }}
-                    className="relative h-full w-full object-cover transition-transform duration-500 group-hover:scale-105"
-                  />
+                  {SHIPPED_BATTLE_ART.has(battle.id) && (
+                    <img
+                      src={`/battles/${battle.id}.webp`}
+                      alt={L(battle.names, lang)}
+                      width={800}
+                      height={450}
+                      loading="lazy"
+                      decoding="async"
+                      onError={(e) => {
+                        e.currentTarget.style.display = 'none'
+                      }}
+                      className="relative h-full w-full object-cover transition-transform duration-500 group-hover:scale-105"
+                    />
+                  )}
                   <span className="absolute top-2 right-2 rounded border border-star-gold/40 bg-black/80 px-2 py-0.5 font-hud text-[10px] text-star-gold backdrop-blur-xs">
                     {battle.yearLabel}
                   </span>
@@ -479,7 +577,7 @@ export default function Holocron() {
       )}
 
       {figures.length > 0 && (
-        <section>
+        <section className="mb-12">
           <h2 className="mb-3 font-hud text-[12px] uppercase tracking-[0.35em] text-slate-400">
             {t('characters', lang)}
           </h2>
@@ -569,7 +667,7 @@ export default function Holocron() {
       )}
 
       {/* Droid Directory & Classifications Section */}
-      {droidEntries.length > 0 && (
+      {baseDroidEntries.length > 0 && (
         <section className="mb-12">
           <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
             <div>
@@ -625,8 +723,8 @@ export default function Holocron() {
                     decoding="async"
                     className="h-full w-full object-cover transition-transform duration-500 group-hover:scale-105"
                   />
-                  <div className="absolute top-2 right-2 rounded border border-white/10 bg-black/70 px-1.5 py-0.5 font-hud text-[8px] text-holo-cyan backdrop-blur-xs">
-                    {droid.droidClass.toUpperCase()}
+                  <div className="absolute top-2 right-2 rounded border border-white/10 bg-black/70 px-1.5 py-0.5 font-hud text-[8.5px] text-holo-cyan backdrop-blur-xs">
+                    {DROID_CLASS_SHORT[droid.droidClass]?.[lang] ?? droid.droidClass}
                   </div>
                   <div className="absolute bottom-2 left-2 right-2 rounded border border-holo-cyan/30 bg-black/75 px-2 py-1 backdrop-blur-xs">
                     <div className="font-display text-[12px] tracking-wide text-slate-100 truncate">
@@ -640,27 +738,23 @@ export default function Holocron() {
               </button>
             ))}
           </div>
+          {droidEntries.length === 0 && (
+            <div className="rounded-lg border border-white/10 bg-panel/40 px-4 py-6 text-center text-xs text-slate-400">
+              {t('noResults', lang)}{' '}
+              <button
+                type="button"
+                onClick={() => setDroidClassFilter('')}
+                className="ml-2 text-holo-cyan underline hover:text-white"
+              >
+                {lang === 'tr' ? 'Tümü' : 'All'}
+              </button>
+            </div>
+          )}
         </section>
       )}
 
-      {selectedStarship && (
-        <StarshipModal
-          starship={selectedStarship}
-          onClose={() => setSelectedStarship(null)}
-          lang={lang}
-        />
-      )}
-
-      {selectedSpecies && (
-        <SpeciesModal
-          species={selectedSpecies}
-          onClose={() => setSelectedSpecies(null)}
-          lang={lang}
-        />
-      )}
-
       {/* Galactic Arsenal & Superweapons Section */}
-      {arsenalEntries.length > 0 && (
+      {baseArsenalEntries.length > 0 && (
         <section className="mb-12">
           <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
             <div>
@@ -731,23 +825,19 @@ export default function Holocron() {
               </button>
             ))}
           </div>
+          {arsenalEntries.length === 0 && (
+            <div className="rounded-lg border border-white/10 bg-panel/40 px-4 py-6 text-center text-xs text-slate-400">
+              {t('noResults', lang)}{' '}
+              <button
+                type="button"
+                onClick={() => setArsenalCategoryFilter('')}
+                className="ml-2 text-holo-cyan underline hover:text-white"
+              >
+                {lang === 'tr' ? 'Tümü' : 'All'}
+              </button>
+            </div>
+          )}
         </section>
-      )}
-
-      {selectedStarship && (
-        <StarshipModal
-          starship={selectedStarship}
-          onClose={() => setSelectedStarship(null)}
-          lang={lang}
-        />
-      )}
-
-      {selectedSpecies && (
-        <SpeciesModal
-          species={selectedSpecies}
-          onClose={() => setSelectedSpecies(null)}
-          lang={lang}
-        />
       )}
 
       {selectedDroid && (
@@ -767,7 +857,7 @@ export default function Holocron() {
       )}
 
       {/* Galactic Bestiary & Apex Wildlife Section */}
-      {bestiaryEntries.length > 0 && (
+      {baseBestiaryEntries.length > 0 && (
         <section className="mb-12">
           <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
             <div>
@@ -833,7 +923,7 @@ export default function Holocron() {
                             : 'border-emerald-500/50 bg-emerald-950/80 text-emerald-400'
                     }`}
                   >
-                    {creature.dangerLevel}
+                    {DANGER_LABELS[creature.dangerLevel]?.[lang] ?? creature.dangerLevel}
                   </div>
                   <div className="absolute bottom-2 left-2 right-2 rounded border border-holo-cyan/30 bg-black/75 px-2.5 py-1.5 backdrop-blur-xs">
                     <div className="font-display text-[13px] tracking-wide text-slate-100 truncate">
@@ -847,6 +937,18 @@ export default function Holocron() {
               </button>
             ))}
           </div>
+          {bestiaryEntries.length === 0 && (
+            <div className="rounded-lg border border-white/10 bg-panel/40 px-4 py-6 text-center text-xs text-slate-400">
+              {t('noResults', lang)}{' '}
+              <button
+                type="button"
+                onClick={() => setThreatFilter('')}
+                className="ml-2 text-holo-cyan underline hover:text-white"
+              >
+                {lang === 'tr' ? 'Tümü' : 'All'}
+              </button>
+            </div>
+          )}
         </section>
       )}
 
@@ -859,7 +961,7 @@ export default function Holocron() {
       )}
 
       {/* Galactic Organizations, Clans & Syndicates Section */}
-      {orgEntries.length > 0 && (
+      {baseOrgEntries.length > 0 && (
         <section className="mb-12">
           <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
             <div>
@@ -929,7 +1031,35 @@ export default function Holocron() {
               </button>
             ))}
           </div>
+          {orgEntries.length === 0 && (
+            <div className="rounded-lg border border-white/10 bg-panel/40 px-4 py-6 text-center text-xs text-slate-400">
+              {t('noResults', lang)}{' '}
+              <button
+                type="button"
+                onClick={() => setOrgTypeFilter('')}
+                className="ml-2 text-holo-cyan underline hover:text-white"
+              >
+                {lang === 'tr' ? 'Tümü' : 'All'}
+              </button>
+            </div>
+          )}
         </section>
+      )}
+
+      {selectedStarship && (
+        <StarshipModal
+          starship={selectedStarship}
+          onClose={() => setSelectedStarship(null)}
+          lang={lang}
+        />
+      )}
+
+      {selectedSpecies && (
+        <SpeciesModal
+          species={selectedSpecies}
+          onClose={() => setSelectedSpecies(null)}
+          lang={lang}
+        />
       )}
 
       {selectedOrg && (

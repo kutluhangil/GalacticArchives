@@ -49,6 +49,8 @@ export default function HolocronCharacter() {
   const missing = current !== null && current.character === null
   useDocumentTitle(character ? L(character.names, lang) : null)
 
+  const [loadFailed, setLoadFailed] = useState(false)
+
   useEffect(() => {
     let cancelled = false
     const graphPromise = loadArchiveGraph()
@@ -66,22 +68,44 @@ export default function HolocronCharacter() {
         graphError = error instanceof Error ? error.message : String(error)
       }
       if (cancelled) return
+      const allBodies: CelestialBody[] = [
+        ...planets,
+        ...planets.flatMap((p) => p.moonsDetail ?? []),
+        ...stations,
+      ]
       setLoaded({
         id,
         character: found,
         related: all.filter((c) => (found.relatedCharacters ?? []).includes(c.id)),
-        homeworld: planets.find((p) => p.id === found.homeworldId) ?? null,
+        homeworld: allBodies.find((b) => b.id === found.homeworldId) ?? null,
         characters: all,
         planets,
         events,
         graph,
         graphError,
       })
+    }).catch(() => {
+      if (!cancelled) setLoadFailed(true)
     })
     return () => {
       cancelled = true
     }
   }, [id])
+
+  if (loadFailed) {
+    return (
+      <HolocronChrome>
+        <p className="py-16 text-center text-[13px] text-red-400">
+          {lang === 'tr' ? 'Kayıt yüklenemedi.' : 'Failed to load archive record.'}
+        </p>
+        <p className="text-center">
+          <Link to="/holocron" className="text-[13px] text-holo-cyan hover:underline">
+            ← {t('backToHolocron', lang)}
+          </Link>
+        </p>
+      </HolocronChrome>
+    )
+  }
 
   if (missing) {
     return (

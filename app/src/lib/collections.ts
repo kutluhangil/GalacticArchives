@@ -1,6 +1,8 @@
 // Per-visitor lists kept in localStorage: starred worlds and where they have
 // been. No account, no sync — the browser is the whole storage layer.
 
+import { readStorage, removeStorage, writeStorage } from './storage'
+
 const FAV_KEY = 'ga-favorites'
 const RECENT_KEY = 'ga-recents'
 const SAVED_TOUR_KEY = 'ga-saved-tours'
@@ -11,18 +13,18 @@ const listeners = new Set<Listener>()
 
 function read(key: string): string[] {
   try {
-    const raw = localStorage.getItem(key)
+    const raw = readStorage(key)
     const parsed = raw ? JSON.parse(raw) : []
     return Array.isArray(parsed) ? parsed.filter((v): v is string => typeof v === 'string') : []
   } catch {
     // a hand-edited or truncated entry should not take the app down with it
-    localStorage.removeItem(key)
+    removeStorage(key)
     return []
   }
 }
 
 function write(key: string, value: string[]) {
-  localStorage.setItem(key, JSON.stringify(value))
+  writeStorage(key, JSON.stringify(value))
   for (const listener of listeners) listener()
 }
 

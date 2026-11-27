@@ -37,7 +37,12 @@
       "en": "The 2-1B is the galaxy's gold standard in robotic medicine and trauma surgery. Possessing encyclopedic medical databanks across millions of sentient species, 2-1B successfully saved Luke Skywalker's life following the Wampa attack and attached his cybernetic hand.",
       "tr": "2-1B, robotik tıp ve travma cerrahisinde galaksinin en gelişmiş modelidir. Milyonlarca türün anatomisini içeren devasa bir tıbbi veritabanına sahiptir. Hoth'taki Wampa saldırısı sonrası Luke Skywalker'ı bakta tankında tedavi etmiş ve ona sibernetik elini takmıştır."
     },
-    "appearances": ["ep3", "ep5", "ep6", "bad-batch"],
+    "appearances": [
+      "rots",
+      "esb",
+      "rotj",
+      "bad-batch"
+    ],
     "source": "wookieepedia:2-1B-series_surgical_droid"
   },
   {
@@ -78,7 +83,20 @@
       "en": "A legendary resourceful astromech droid who served Padmé Amidala, Anakin Skywalker, and Luke Skywalker across countless defining battles. Known for never undergoing memory wipes, giving him an eccentric, courageous personality and unmatched tactical cunning.",
       "tr": "Padmé Amidala, Anakin Skywalker ve Luke Skywalker'a sayısız tarihi savaşta hizmet etmiş efsanevi bir astromek droiddir. Hafızası hiçbir zaman silinmediği için kendine has cesur, sadık ve zeki bir kişiliğe ve benzersiz taktik dehasına sahiptir."
     },
-    "appearances": ["ep1", "ep2", "ep3", "ep4", "ep5", "ep6", "ep7", "ep8", "ep9", "clone-wars", "rebels", "mandalorian"],
+    "appearances": [
+      "tpm",
+      "aotc",
+      "rots",
+      "anh",
+      "esb",
+      "rotj",
+      "tfa",
+      "tlj",
+      "tros",
+      "tcw",
+      "rebels",
+      "mandalorian"
+    ],
     "source": "wookieepedia:R2-D2"
   },
   {
@@ -119,7 +137,12 @@
       "en": "BB-8 is a spherical BB-series astromech droid loyal to Resistance commander Poe Dameron. Operating on a free-rolling gyroscopic sphere, BB-8 carried the crucial star map fragment leading to Luke Skywalker across Jakku.",
       "tr": "BB-8, Direniş komutanı Poe Dameron'un sadık küresel astromek droididir. Jiroskopik küre sistemi sayesinde her türlü arazide hızla hareket edebilir; Jakku çölünde Luke Skywalker'a giden gizli harita parçasını korumuştur."
     },
-    "appearances": ["ep7", "ep8", "ep9", "resistance"],
+    "appearances": [
+      "tfa",
+      "tlj",
+      "tros",
+      "resistance"
+    ],
     "source": "wookieepedia:BB-8"
   },
   {
@@ -160,7 +183,12 @@
       "en": "A Clone Wars veteran astromech pieced together from spare parts by Hera Syndulla. Chopper is famously cantankerous, irritable, and aggressive, with an astonishing confirmed kill count against Imperial forces.",
       "tr": "Hera Syndulla tarafından hurda parçalarla yeniden toplanan Klon Savaşları gazisi bir astromek droiddir. Huysuz, inatçı ve kavgacı kişiliğiyle bilinir; İmparatorluk güçlerine karşı şaşırtıcı derecede yüksek bir imha kaydına sahiptir."
     },
-    "appearances": ["rebels", "bad-batch", "rogue-one", "ahsoka"],
+    "appearances": [
+      "rebels",
+      "bad-batch",
+      "rogue-one",
+      "ahsoka"
+    ],
     "source": "wookieepedia:C1-10P"
   },
   {
@@ -201,7 +229,20 @@
       "en": "Built from spare scrap parts by young Anakin Skywalker on Tatooine, C-3PO is fluent in over six million forms of communication. Despite his neurosis, worry, and strict adherence to protocol, he has witnessed and translated through galactic history.",
       "tr": "Tatooine'de genç Anakin Skywalker tarafından hurdalardan birleştirilen C-3PO, altı milyondan fazla iletişim formunu akıcı şekilde konuşabilir. Evhamlı ve protokol takıntılı yapısına rağmen galaksinin en kritik anlarına bizzat şahitlik etmiştir."
     },
-    "appearances": ["ep1", "ep2", "ep3", "ep4", "ep5", "ep6", "ep7", "ep8", "ep9", "clone-wars", "rebels", "rogue-one"],
+    "appearances": [
+      "tpm",
+      "aotc",
+      "rots",
+      "anh",
+      "esb",
+      "rotj",
+      "tfa",
+      "tlj",
+      "tros",
+      "tcw",
+      "rebels",
+      "rogue-one"
+    ],
     "source": "wookieepedia:C-3PO"
   },
   {
@@ -242,7 +283,10 @@
       "en": "A towering Imperial KX-series security enforcer reprogrammed by Alliance intelligence captain Cassian Andor. K-2SO lacks a social verbal filter, frequently sharing bleak odds of death while demonstrating immense combat prowess and ultimate loyalty.",
       "tr": "İsyancı istihbarat yüzbaşısı Cassian Andor tarafından yeniden programlanan devasa bir İmparatorluk güvenlik droididir. Filtresiz ve iğneleyici konuşma tarzıyla ölüm olasılıklarını sürekli yüzlere vururken, Scarif'te canını feda ederek Ölüm Yıldızı planlarının iletilmesini sağlamıştır."
     },
-    "appearances": ["rogue-one", "andor"],
+    "appearances": [
+      "rogue-one",
+      "andor"
+    ],
     "source": "wookieepedia:K-2SO"
   },
   {
@@ -283,7 +327,9 @@
       "en": "Built as a ruthless assassin and hunter, IG-11 was destroyed and rebuilt by ugnaught engineer Kuiil into a fiercely protective nurse droid for Grogu. His 360-degree joint rotation makes him a lethal gunslinger from any angle.",
       "tr": "Acımasız bir suikast ve ödül avcısı olarak üretilen IG-11, Kuiil tarafından sabırla yeniden programlanarak Grogu'nun fedakar koruyucu dadısına dönüşmüştür. 360 derece dönebilen eklemleri sayesinde her yöne aynı anda ölümcül atışlar yapabilir."
     },
-    "appearances": ["mandalorian"],
+    "appearances": [
+      "mandalorian"
+    ],
     "source": "wookieepedia:IG-11"
   },
   {
@@ -324,7 +370,14 @@
       "en": "The backbone of the Separatist Droid Army during the Clone Wars. Designed to overwhelm enemies through numerical superiority, their quirky personalities and famous 'Roger Roger' acknowledgments emerged after switching from central control computers to independent processing units.",
       "tr": "Klon Savaşları sırasında Ayrılıkçı Droid Ordusu'nun omurgasını oluşturan piyade birliğidir. Düşmanı sayısal üstünlükle ezmek üzere tasarlanmıştır; merkezi kontrolden bağımsız işlemcilere geçtikten sonra geliştirdikleri geveze yapıları ve ikonik 'Roger Roger' onayları efsaneleşmiştir."
     },
-    "appearances": ["ep1", "ep2", "ep3", "clone-wars", "rebels", "mandalorian"],
+    "appearances": [
+      "tpm",
+      "aotc",
+      "rots",
+      "tcw",
+      "rebels",
+      "mandalorian"
+    ],
     "source": "wookieepedia:B1-series_battle_droid"
   },
   {
@@ -365,7 +418,13 @@
       "en": "Designed by the carnivorous Colicoids in their own likeness, Droidekas roll into combat at high speeds before unfolding into deadly tripods encased in personal deflector shields. Even Jedi Knights often choose retreat over facing a pair of deployed Droidekas in enclosed corridors.",
       "tr": "Etçil Colicoid ırkı tarafından kendi anatomilerinden esinlenerek tasarlanan Droideka'lar, tekerlek formunda savaş alanına hızla girip açılır ve kişisel deflektör kalkanları arkasından aralıksız ikiz blaster ateşi açarlar. Jedi Şövalyeleri bile dar koridorlarda Droideka'larla karşılaşınca geri çekilmeyi tercih eder."
     },
-    "appearances": ["ep1", "ep2", "ep3", "clone-wars", "mandalorian"],
+    "appearances": [
+      "tpm",
+      "aotc",
+      "rots",
+      "tcw",
+      "mandalorian"
+    ],
     "source": "wookieepedia:Droideka"
   },
   {
@@ -406,7 +465,11 @@
       "en": "Constructed nearly 4,000 years before Yavin by the Sith Lord Revan, HK-47 is an infamous protocol-masked hunter. Notorious for referring to all organic sentients as 'meatbags', his combat algorithms are specifically calibrated to counter and eliminate Jedi Knights.",
       "tr": "Yavin Savaşı'ndan yaklaşık 4.000 yıl önce Sith Lordu Revan tarafından inşa edilen HK-47, tüm organik canlıları 'et torbası' (meatbag) olarak adlandırmasıyla ünlüdür. Protokol kılığına girmiş algoritmaları, Jedi Şövalyelerini avlamak ve ortadan kaldırmak üzere optimize edilmiştir."
     },
-    "appearances": ["kotor", "kotor-2", "galaxy-of-heroes"],
+    "appearances": [
+      "kotor",
+      "kotor2",
+      "galaxy-of-heroes"
+    ],
     "source": "wookieepedia:HK-47"
   },
   {
@@ -447,7 +510,14 @@
       "en": "Essentially a walking fusion generator battery with low-level intelligence, the GNK droid lumbers slowly across starports and military bases, emitting a signature low-frequency 'gonk' honk. They are indispensable for military fleets and desert outposts.",
       "tr": "Özünde yürüyen bir mikro-füzyon bataryası olan GNK droidi, kendine has düşük frekanslı 'gonk' sesiyle yıldız üslerinde ve çöl karakollarında enerji ihtiyacını karşılar. Galaksinin en dayanıklı ve yaygın iş gücü enerji ünitesidir."
     },
-    "appearances": ["ep4", "ep5", "ep6", "ep1", "mandalorian", "bad-batch"],
+    "appearances": [
+      "anh",
+      "esb",
+      "rotj",
+      "tpm",
+      "mandalorian",
+      "bad-batch"
+    ],
     "source": "wookieepedia:GNK-series_power_droid"
   },
   {
@@ -488,7 +558,13 @@
       "en": "The diminutive MSE-6 'mouse droid' scurries across the polished floors of Imperial Star Destroyers and Death Stars carrying technical readouts and guiding personnel. Skittish by nature, they famously flee at loud noises like Chewbacca's roar.",
       "tr": "İmparatorluk Yıldız Yok Edicileri ve Ölüm Yıldızı'nın parlatılmış koridorlarında koşturan küçük 'fare droid' MSE-6, teknik veri taşır ve personeli yönlendirir. Ürkek yapılarıyla bilinir; Chewbacca'nın bir kükremesiyle panikleyip kaçmaları Star Wars tarihinin en neşeli anlarındandır."
     },
-    "appearances": ["ep4", "ep5", "ep6", "rogue-one", "andor"],
+    "appearances": [
+      "anh",
+      "esb",
+      "rotj",
+      "rogue-one",
+      "andor"
+    ],
     "source": "wookieepedia:MSE-6-series_repair_droid"
   }
 ]

@@ -1,11 +1,14 @@
 // Generate unified photographic archival portraits for all 33 Star Wars canon figures.
 import fs from 'fs'
+import os from 'os'
 import path from 'path'
+import { fileURLToPath } from 'url'
 import https from 'https'
 import sharp from 'sharp'
 
-const OUT_DIR = '/Volumes/ProjectClaude/GalacticArchives/app/public/portraits'
-const RAW_DIR = '/tmp/portraits_raw'
+const __dirname = path.dirname(fileURLToPath(import.meta.url))
+const OUT_DIR = path.resolve(__dirname, '..', 'public', 'portraits')
+const RAW_DIR = path.join(os.tmpdir(), 'portraits_raw')
 
 const CHARACTERS = [
   { id: 'luke-skywalker', file: 'LukeSkywalkerTransparent.png', type: 'transparent', scale: 0.90, offsetY: 0 },

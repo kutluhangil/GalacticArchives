@@ -17,6 +17,8 @@ export interface BaseCallbacks {
   getSimTime: () => number
   onFps?: (fps: number) => void
   onAssetError?: (error: Error) => void
+  onContextLost?: () => void
+  onContextRestored?: () => void
 }
 
 /** A full-screen pass draws one quad, so warming its program only needs a quad
@@ -86,6 +88,11 @@ export abstract class EngineBase {
   private resizeObs?: ResizeObserver
   private readonly textureAbort = new AbortController()
   private textureLeases: SurfaceTextureLease[] = []
+  private ownedTextures: THREE.Texture[] = []
+  private initialCamPos = new THREE.Vector3()
+  private initialTarget = new THREE.Vector3()
+  private contextLostHandler?: (e: Event) => void
+  private contextRestoredHandler?: () => void
 
   constructor(canvas: HTMLCanvasElement, cb: BaseCallbacks) {
     this.canvas = canvas
@@ -104,11 +111,23 @@ export abstract class EngineBase {
 
     this.camera = new THREE.PerspectiveCamera(45, 1, 0.1, 4000)
     this.camera.position.copy(camPos)
+    this.initialCamPos.copy(camPos)
 
     this.controls = new OrbitControls(this.camera, this.canvas)
     this.controls.enableDamping = true
     this.controls.dampingFactor = 0.08
     this.controls.enablePan = false
+    this.initialTarget.copy(this.controls.target)
+
+    this.contextLostHandler = (e: Event) => {
+      e.preventDefault()
+      this.cb.onContextLost?.()
+    }
+    this.contextRestoredHandler = () => {
+      this.cb.onContextRestored?.()
+    }
+    this.canvas.addEventListener('webglcontextlost', this.contextLostHandler)
+    this.canvas.addEventListener('webglcontextrestored', this.contextRestoredHandler)
 
     const size = new THREE.Vector2()
     this.renderer.getSize(size)
@@ -239,7 +258,39 @@ export abstract class EngineBase {
     this.camera.position.lerpVectors(f.from, arrival, e)
     this.controls.target.lerpVectors(f.fromTarget, target, e)
     this.camera.lookAt(this.controls.target)
-    if (k >= 1) this.flight = undefined
+    if (k >= 1) {
+      this.flight = undefined
+      this.controls.enabled = true
+    }
+  }
+
+  /** Cancel an in-progress camera flight and restore orbit input. */
+  cancelFlight() {
+    this.flight = undefined
+    this.controls.enabled = true
+  }
+
+  /** Zoom camera distance along current view ray (<1 zooms in, >1 zooms out). */
+  zoomBy(factor: number) {
+    if (this.disposed) return
+    this.cancelFlight()
+    const offset = this.camera.position.clone().sub(this.controls.target)
+    const minD = Math.max(0.5, this.controls.minDistance)
+    const maxD = Number.isFinite(this.controls.maxDistance) ? this.controls.maxDistance : 400
+    const nextDist = THREE.MathUtils.clamp(offset.length() * factor, minD, maxD)
+    if (offset.lengthSq() < 1e-8) offset.set(0, 0.4, 1)
+    this.camera.position.copy(this.controls.target).add(offset.normalize().multiplyScalar(nextDist))
+    this.controls.update()
+  }
+
+  /** Reset camera and target back to the view's default framing. */
+  resetView(pos?: THREE.Vector3, target?: THREE.Vector3) {
+    if (this.disposed) return
+    this.cancelFlight()
+    this.camera.position.copy(pos ?? this.initialCamPos)
+    this.controls.target.copy(target ?? this.initialTarget)
+    this.camera.lookAt(this.controls.target)
+    this.controls.update()
   }
 
   /** Soft additive sun glow sprite (canvas radial gradient). */
@@ -255,6 +306,7 @@ export abstract class EngineBase {
     ctx.fillRect(0, 0, 128, 128)
     const tex = new THREE.CanvasTexture(cv)
     tex.colorSpace = THREE.SRGBColorSpace
+    this.ownedTextures.push(tex)
     const mat = new THREE.SpriteMaterial({
       map: tex,
       blending: THREE.AdditiveBlending,
@@ -368,8 +420,16 @@ export abstract class EngineBase {
     for (const lease of this.textureLeases) lease.release()
     this.textureLeases = []
     cancelAnimationFrame(this.raf)
+    if (this.contextLostHandler) {
+      this.canvas.removeEventListener('webglcontextlost', this.contextLostHandler)
+    }
+    if (this.contextRestoredHandler) {
+      this.canvas.removeEventListener('webglcontextrestored', this.contextRestoredHandler)
+    }
     this.resizeObs?.disconnect()
     this.controls.dispose()
+    for (const tex of this.ownedTextures) tex.dispose()
+    this.ownedTextures = []
     this.scene.traverse((obj) => {
       const mesh = obj as THREE.Mesh
       if (mesh.geometry) mesh.geometry.dispose()

@@ -16,13 +16,14 @@ import {
   L,
   LL,
   factionById,
-  loadAllPlanets,
+  loadAllBodies,
   loadBody,
   loadCharacters,
   loadStarships,
   regions,
   systemFacts,
 } from '../lib/lore'
+import { detectRenderCompatibility } from '../lib/render-compatibility'
 import { t } from '../lib/ui-strings'
 import { useApp } from '../state/app'
 import TopBar from '../components/hud/TopBar'
@@ -44,24 +45,56 @@ const MAX_COLUMNS = 4
 const COLUMN_TINTS = ['#66D9FF', '#FFE81F', '#A78BFA', '#4ADE80']
 
 function GlobePane({ body, era }: { body: CelestialBody; era: EraId }) {
+  const lang = useApp((s) => s.lang)
   const canvasRef = useRef<HTMLCanvasElement>(null)
   const dissolve = useEraDissolve()
+  const [compat, setCompat] = useState(detectRenderCompatibility)
+  const [contextLost, setContextLost] = useState(false)
 
   useEffect(() => {
-    if (!canvasRef.current) return
-    const engine = new PlanetEngine(canvasRef.current, {
-      getSimTime: () => simClock.getTime(),
-    })
-    engine.init(body, era)
-    dissolve.onBuild(body.id)
+    if (!canvasRef.current || !compat.supported) return
+    setContextLost(false)
+    let engine: PlanetEngine | null = null
+    try {
+      engine = new PlanetEngine(canvasRef.current, {
+        getSimTime: () => simClock.getTime(),
+        onContextLost: () => setContextLost(true),
+        onContextRestored: () => setContextLost(false),
+      })
+      engine.init(body, era)
+      dissolve.onBuild(body.id)
+    } catch {
+      queueMicrotask(() => setCompat({ supported: false, reason: 'context-creation-failed' }))
+    }
     return () => {
-      dissolve.onTeardown(engine)
-      engine.dispose()
+      if (engine) {
+        dissolve.onTeardown(engine)
+        engine.dispose()
+      }
     }
     // dissolve helpers are stable refs; excluding them keeps the rebuild keyed
     // strictly to body/era
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [body, era])
+  }, [body, era, compat.supported])
+
+  if (!compat.supported || contextLost) {
+    return (
+      <div className="flex h-full w-full flex-col items-center justify-center gap-2 px-4 text-center">
+        <span className="font-hud text-[11px] uppercase tracking-[0.2em] text-slate-300">
+          {t('webglUnavailableTitle', lang)}
+        </span>
+        <button
+          onClick={() => {
+            setContextLost(false)
+            setCompat(detectRenderCompatibility())
+          }}
+          className="rounded border border-holo-cyan/30 bg-holo-cyan/10 px-2.5 py-1 text-[11px] text-holo-cyan hover:bg-holo-cyan/20"
+        >
+          {t('webglRetry', lang)}
+        </button>
+      </div>
+    )
+  }
 
   return (
     <div className="relative h-full w-full">
@@ -133,7 +166,7 @@ function ColumnPickers({
         </button>
       )}
       {ids.length === MAX_COLUMNS && (
-        <span className="font-hud text-[10px] uppercase tracking-wider text-slate-600">
+        <span className="font-hud text-[10px] uppercase tracking-wider text-slate-400">
           {t('compareFull', lang)}
         </span>
       )}
@@ -200,11 +233,13 @@ export default function Compare() {
     ? (modeParam as Mode)
     : 'planets'
 
-  const [planets, setPlanets] = useState<CelestialBody[]>([])
+  const [allBodies, setAllBodies] = useState<CelestialBody[]>([])
   const [characters, setCharacters] = useState<Character[]>([])
   const [starships, setStarships] = useState<Starship[]>([])
+  const [loadError, setLoadError] = useState(false)
 
   const [bodies, setBodies] = useState<(CelestialBody | null)[]>([])
+  const [loadedBodiesKey, setLoadedBodiesKey] = useState<string | null>(null)
 
   const defaults: Record<Mode, string[]> = {
     planets: ['coruscant', 'tatooine'],
@@ -231,47 +266,64 @@ export default function Compare() {
   const setMode = (next: Mode) => setParams({ mode: next, ids: defaults[next].join(',') })
 
   useEffect(() => {
-    loadAllPlanets().then(setPlanets)
-    loadCharacters().then(setCharacters)
-    loadStarships().then(setStarships)
+    Promise.all([
+      loadAllBodies().then(setAllBodies),
+      loadCharacters().then(setCharacters),
+      loadStarships().then(setStarships),
+    ]).catch(() => setLoadError(true))
   }, [])
 
   const selectablePlanets = useMemo(
-    () => planets.filter((p) => legends || p.continuity !== 'legends'),
-    [planets, legends],
+    () =>
+      allBodies
+        .filter((p) => legends || p.continuity !== 'legends')
+        .sort((a, b) => L(a.names, lang).localeCompare(L(b.names, lang), lang)),
+    [allBodies, legends, lang],
   )
 
   /** the system picker names systems, not worlds — the column is the system */
   const systemOptions = useMemo(
     () =>
       selectablePlanets
-        .map((p) => ({ id: p.id, name: p.system }))
-        .sort((a, b) => a.name.localeCompare(b.name)),
-    [selectablePlanets],
+        .filter((p) => p.kind !== 'station')
+        .map((p) => ({
+          id: p.id,
+          name: p.kind === 'planet' ? p.system : `${p.system} (${L(p.names, lang)})`,
+        }))
+        .sort((a, b) => a.name.localeCompare(b.name, lang)),
+    [selectablePlanets, lang],
   )
+
+  const bodiesKey = mode === 'planets' || mode === 'systems' ? `${mode}:${ids.join(',')}` : null
+  const bodiesLoading = bodiesKey !== null && loadedBodiesKey !== bodiesKey
 
   useEffect(() => {
     // both world modes need the full record: the globe for its recipe, the
     // system for its suns, moons and stations
-    if (mode !== 'planets' && mode !== 'systems') return
+    if (!bodiesKey) return
     let cancelled = false
     Promise.all(ids.map((id) => loadBody(id).catch(() => null)))
       .then((loaded) => {
-        if (!cancelled) setBodies(loaded)
+        if (!cancelled) {
+          setBodies(loaded)
+          setLoadedBodiesKey(bodiesKey)
+        }
       })
-      .catch(() => {})
+      .catch(() => {
+        if (!cancelled) setLoadedBodiesKey(bodiesKey)
+      })
     return () => {
       cancelled = true
     }
-  }, [ids, mode])
+  }, [ids, bodiesKey])
 
   const chosenCharacters = useMemo(
-    () => ids.map((id, i) => characters.find((c) => c.id === id) ?? characters[i]).filter(Boolean),
+    () => ids.map((id) => ({ id, record: characters.find((c) => c.id === id) ?? null })),
     [characters, ids],
   )
 
   const chosenShips = useMemo(
-    () => ids.map((id, i) => starships.find((s) => s.id === id) ?? starships[i]).filter(Boolean),
+    () => ids.map((id) => ({ id, record: starships.find((s) => s.id === id) ?? null })),
     [starships, ids],
   )
 
@@ -287,7 +339,7 @@ export default function Compare() {
   )
 
   const shipScale = useMemo(
-    () => fractions(chosenShips.map((s) => s?.lengthMeters)),
+    () => fractions(chosenShips.map((s) => s.record?.lengthMeters)),
     [chosenShips],
   )
 
@@ -352,7 +404,7 @@ export default function Compare() {
       <div className="mx-auto max-w-6xl px-4 pb-16 pt-24">
         <div className="flex flex-wrap items-baseline justify-between gap-4">
           <h1 className="font-display text-2xl tracking-[0.25em] text-slate-100">
-            {t('compare', lang).toUpperCase()}
+            {t('compare', lang).toLocaleUpperCase(lang)}
           </h1>
 
           <div className="flex rounded border border-white/10 bg-black/40 p-0.5">
@@ -378,6 +430,12 @@ export default function Compare() {
           </div>
         </div>
 
+        {loadError && (
+          <div className="mt-4 rounded-lg border border-sith-red/40 bg-sith-red/10 px-4 py-3 text-[12px] text-red-200">
+            {t('errorTitle', lang)} — {t('errorBody', lang)}
+          </div>
+        )}
+
         {mode === 'planets' && (
           <>
             <ColumnPickers
@@ -390,21 +448,36 @@ export default function Compare() {
               className="mt-4 grid gap-3"
               style={{ gridTemplateColumns: `repeat(auto-fit, minmax(220px, 1fr))` }}
             >
-              {bodies.map((body, i) => (
-                <div
-                  key={ids[i] ?? i}
-                  className="relative h-[300px] overflow-hidden rounded-lg border border-holo-cyan/15 bg-black/40"
-                >
-                  {body && <GlobePane body={body} era={era} />}
-                  <span className="absolute bottom-2 left-3 font-display text-sm tracking-[0.2em] text-slate-200">
-                    {body ? L(body.names, lang).toUpperCase() : ''}
-                  </span>
-                </div>
-              ))}
+              {ids.map((reqId, i) => {
+                const body = bodies[i] ?? null
+                return (
+                  <div
+                    key={`${reqId}-${i}`}
+                    className="relative h-[300px] overflow-hidden rounded-lg border border-holo-cyan/15 bg-black/40"
+                  >
+                    {body ? (
+                      <>
+                        <GlobePane body={body} era={era} />
+                        <span className="absolute bottom-2 left-3 font-display text-sm tracking-[0.2em] text-slate-200">
+                          {L(body.names, lang).toLocaleUpperCase(lang)}
+                        </span>
+                      </>
+                    ) : bodiesLoading ? (
+                      <div className="flex h-full items-center justify-center font-hud text-[11px] uppercase tracking-[0.2em] text-slate-400">
+                        {t('loading', lang)}
+                      </div>
+                    ) : (
+                      <div className="flex h-full items-center justify-center px-4 text-center font-hud text-[11px] uppercase tracking-[0.2em] text-slate-400">
+                        {lang === 'tr' ? `Kayıt bulunamadı: ${reqId}` : `Record not found: ${reqId}`}
+                      </div>
+                    )}
+                  </div>
+                )
+              })}
             </div>
 
             <div className="mt-6 rounded-lg border border-white/10 bg-panel/60 p-4">
-              <div className="mb-3 font-hud text-[10px] uppercase tracking-[0.3em] text-slate-500">
+              <div className="mb-3 font-hud text-[10px] uppercase tracking-[0.3em] text-slate-400">
                 {t('toScale', lang)}
               </div>
               <div className="flex flex-wrap items-end justify-center gap-8">
@@ -468,10 +541,10 @@ export default function Compare() {
                     )}
                   </div>
                   <div className="mt-2 font-display text-sm tracking-[0.2em] text-slate-200">
-                    {facts[i]?.name.toUpperCase() ?? ''}
+                    {facts[i]?.name.toLocaleUpperCase(lang) ?? (bodiesLoading ? '' : ids[i])}
                   </div>
-                  <div className="text-[11px] text-slate-500">
-                    {body ? L(body.names, lang) : ''}
+                  <div className="text-[11px] text-slate-400">
+                    {body ? L(body.names, lang) : bodiesLoading ? t('loading', lang) : (lang === 'tr' ? 'Kayıt bulunamadı' : 'Record not found')}
                   </div>
                 </div>
               ))}
@@ -497,20 +570,33 @@ export default function Compare() {
               className="mt-6 grid gap-6"
               style={{ gridTemplateColumns: `repeat(auto-fit, minmax(240px, 1fr))` }}
             >
-              {chosenCharacters.map((char) => (
-                <div key={char.id} className="rounded-lg border border-holo-cyan/20 bg-panel/80 p-4">
-                  <HoloPortrait id={char.id} name={L(char.names, lang)} size="md" />
-                  <h3 className="mt-3 font-display text-lg tracking-wider text-slate-100">
-                    {L(char.names, lang)}
-                  </h3>
-                  <div className="mt-1 font-hud text-[11px] text-holo-cyan">
-                    {L(char.species, lang)}
+              {chosenCharacters.map(({ id, record: char }, i) =>
+                char ? (
+                  <div key={`${char.id}-${i}`} className="rounded-lg border border-holo-cyan/20 bg-panel/80 p-4">
+                    <HoloPortrait id={char.id} name={L(char.names, lang)} size="md" />
+                    <h3 className="mt-3 font-display text-lg tracking-wider text-slate-100">
+                      {L(char.names, lang)}
+                    </h3>
+                    <div className="mt-1 font-hud text-[11px] text-holo-cyan">
+                      {L(char.species, lang)}
+                    </div>
+                    <p className="mt-3 text-[12px] leading-relaxed text-slate-300">
+                      {L(char.bio, lang)}
+                    </p>
                   </div>
-                  <p className="mt-3 text-[12px] leading-relaxed text-slate-300">
-                    {L(char.bio, lang)}
-                  </p>
-                </div>
-              ))}
+                ) : (
+                  <div
+                    key={`${id}-${i}`}
+                    className="flex min-h-[200px] items-center justify-center rounded-lg border border-white/10 bg-panel/60 p-4 text-center font-hud text-[11px] uppercase tracking-[0.2em] text-slate-400"
+                  >
+                    {characters.length === 0
+                      ? t('loading', lang)
+                      : lang === 'tr'
+                        ? `Kayıt bulunamadı: ${id}`
+                        : `Record not found: ${id}`}
+                  </div>
+                ),
+              )}
             </div>
           </div>
         )}
@@ -524,14 +610,14 @@ export default function Compare() {
             />
 
             <div className="mb-6 mt-6 rounded-lg border border-white/10 bg-panel/60 p-4">
-              <div className="mb-3 font-hud text-[10px] uppercase tracking-[0.3em] text-slate-500">
+              <div className="mb-3 font-hud text-[10px] uppercase tracking-[0.3em] text-slate-400">
                 {t('toScale', lang)} ({lang === 'tr' ? 'UZUNLUK' : 'LENGTH'})
               </div>
               <div className="space-y-3">
-                {chosenShips.map((ship, i) => (
-                  <div key={ship.id} className="flex items-center gap-3">
+                {chosenShips.map(({ id, record: ship }, i) => (
+                  <div key={`${id}-${i}`} className="flex items-center gap-3">
                     <span className="w-32 truncate text-[11px] text-slate-300">
-                      {L(ship.names, lang)}
+                      {ship ? L(ship.names, lang) : id}
                     </span>
                     <div className="h-3 flex-1 overflow-hidden rounded bg-black/50">
                       <div
@@ -539,8 +625,8 @@ export default function Compare() {
                         style={{ width: `${Math.max((shipScale[i] ?? 0) * 100, 2)}%` }}
                       />
                     </div>
-                    <span className="w-24 text-right text-[11px] text-star-gold">
-                      {ship.lengthMeters ? `${ship.lengthMeters} m` : '—'}
+                    <span className="w-24 text-right text-[11px] text-star-gold tabular-nums">
+                      {ship?.lengthMeters ? `${ship.lengthMeters.toLocaleString(lang)} m` : '—'}
                     </span>
                   </div>
                 ))}
@@ -551,36 +637,49 @@ export default function Compare() {
               className="grid gap-6"
               style={{ gridTemplateColumns: `repeat(auto-fit, minmax(240px, 1fr))` }}
             >
-              {chosenShips.map((ship) => (
-                <div key={ship.id} className="rounded-lg border border-white/10 bg-panel/80 p-4">
-                  <h3 className="font-display text-lg tracking-wider text-holo-cyan">
-                    {L(ship.names, lang)}
-                  </h3>
-                  <div className="mt-1 text-[11px] text-slate-400">
-                    {ship.model} · {L(ship.starshipClass, lang)}
+              {chosenShips.map(({ id, record: ship }, i) =>
+                ship ? (
+                  <div key={`${ship.id}-${i}`} className="rounded-lg border border-white/10 bg-panel/80 p-4">
+                    <h3 className="font-display text-lg tracking-wider text-holo-cyan">
+                      {L(ship.names, lang)}
+                    </h3>
+                    <div className="mt-1 text-[11px] text-slate-400">
+                      {ship.model} · {L(ship.starshipClass, lang)}
+                    </div>
+                    <p className="mt-3 text-[12px] leading-relaxed text-slate-300">
+                      {L(ship.desc, lang)}
+                    </p>
+                    <div className="mt-4 space-y-1 border-t border-white/5 pt-3 text-[11px] text-slate-400">
+                      <div>
+                        <strong className="text-slate-300">{t('manufacturer', lang)}:</strong>{' '}
+                        {L(ship.manufacturer, lang)}
+                      </div>
+                      <div>
+                        <strong className="text-slate-300">{t('hyperdrive', lang)}:</strong>{' '}
+                        {ship.hyperdriveRating}
+                      </div>
+                      <div>
+                        <strong className="text-slate-300">
+                          {lang === 'tr' ? 'Mürettebat' : 'Crew'}:
+                        </strong>{' '}
+                        {ship.crew}
+                      </div>
+                    </div>
+                    <SourceLink source={ship.source} className="mt-3" />
                   </div>
-                  <p className="mt-3 text-[12px] leading-relaxed text-slate-300">
-                    {L(ship.desc, lang)}
-                  </p>
-                  <div className="mt-4 space-y-1 border-t border-white/5 pt-3 text-[11px] text-slate-400">
-                    <div>
-                      <strong className="text-slate-300">{t('manufacturer', lang)}:</strong>{' '}
-                      {L(ship.manufacturer, lang)}
-                    </div>
-                    <div>
-                      <strong className="text-slate-300">{t('hyperdrive', lang)}:</strong>{' '}
-                      {ship.hyperdriveRating}
-                    </div>
-                    <div>
-                      <strong className="text-slate-300">
-                        {lang === 'tr' ? 'Mürettebat' : 'Crew'}:
-                      </strong>{' '}
-                      {ship.crew}
-                    </div>
+                ) : (
+                  <div
+                    key={`${id}-${i}`}
+                    className="flex min-h-[200px] items-center justify-center rounded-lg border border-white/10 bg-panel/60 p-4 text-center font-hud text-[11px] uppercase tracking-[0.2em] text-slate-400"
+                  >
+                    {starships.length === 0
+                      ? t('loading', lang)
+                      : lang === 'tr'
+                        ? `Kayıt bulunamadı: ${id}`
+                        : `Record not found: ${id}`}
                   </div>
-                  <SourceLink source={ship.source} className="mt-3" />
-                </div>
-              ))}
+                ),
+              )}
             </div>
           </div>
         )}

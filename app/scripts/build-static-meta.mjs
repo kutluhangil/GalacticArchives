@@ -304,9 +304,10 @@ for (const body of bodies) {
   mkdirSync(join(DIST, 'og'), { recursive: true })
   await sharp(ogCard(body)).png().toFile(join(DIST, 'og', `${body.id}.png`))
 
-  // the same record under the map and under the wiki; each says where it sits
+  // the same record under the map, the system view, and the wiki; each says where it sits
   for (const [route, parent] of [
     [`/planet/${body.id}`, { name: 'Galaksi Haritası', path: '/galaxy' }],
+    [`/system/${body.id}`, { name: 'Galaksi Haritası', path: '/galaxy' }],
     [`/holocron/planet/${body.id}`, { name: 'Holocron', path: '/holocron' }],
   ]) {
     writePage(

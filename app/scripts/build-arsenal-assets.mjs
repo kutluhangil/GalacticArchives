@@ -1,11 +1,14 @@
 // Generate unified photographic archival assets for 12 Star Wars weapons, armor, and superweapons.
 import fs from 'fs'
+import os from 'os'
 import path from 'path'
+import { fileURLToPath } from 'url'
 import sharp from 'sharp'
 import https from 'https'
 
-const OUT_DIR = '/Volumes/ProjectClaude/GalacticArchives/app/public/arsenal'
-const RAW_DIR = '/tmp/arsenal_raw'
+const __dirname = path.dirname(fileURLToPath(import.meta.url))
+const OUT_DIR = path.resolve(__dirname, '..', 'public', 'arsenal')
+const RAW_DIR = path.join(os.tmpdir(), 'arsenal_raw')
 
 const ARSENAL = [
   {

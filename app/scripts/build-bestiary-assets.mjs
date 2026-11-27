@@ -1,11 +1,14 @@
 // Generate unified photographic archival assets for 12 Star Wars bestiary creatures.
 import fs from 'fs'
+import os from 'os'
 import path from 'path'
+import { fileURLToPath } from 'url'
 import sharp from 'sharp'
 import https from 'https'
 
-const OUT_DIR = '/Volumes/ProjectClaude/GalacticArchives/app/public/bestiary'
-const RAW_DIR = '/tmp/bestiary_raw'
+const __dirname = path.dirname(fileURLToPath(import.meta.url))
+const OUT_DIR = path.resolve(__dirname, '..', 'public', 'bestiary')
+const RAW_DIR = path.join(os.tmpdir(), 'bestiary_raw')
 
 const CREATURES = [
   {

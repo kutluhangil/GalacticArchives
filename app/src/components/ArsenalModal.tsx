@@ -1,10 +1,10 @@
 // Arsenal Dossier Modal — Galactic Weaponry, Armor & Superweapons
 // Detailed technical schematics, yield ratings, combat telemetry, and canonical history.
 
-import { useEffect } from 'react'
 import type { ArsenalItem } from '../types/lore'
-import { L } from '../lib/lore'
+import { appearanceTitle, L } from '../lib/lore'
 import Aurebesh from './Aurebesh'
+import ModalShell from './ModalShell'
 import SourceLink from './SourceLink'
 
 interface Props {
@@ -14,15 +14,6 @@ interface Props {
 }
 
 export default function ArsenalModal({ item, onClose, lang }: Props) {
-  useEffect(() => {
-    if (!item) return
-    const onKey = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') onClose()
-    }
-    window.addEventListener('keydown', onKey)
-    return () => window.removeEventListener('keydown', onKey)
-  }, [item, onClose])
-
   if (!item) return null
 
   const categoryColorMap = {
@@ -34,17 +25,11 @@ export default function ArsenalModal({ item, onClose, lang }: Props) {
   }[item.category]
 
   return (
-    <div
-      role="dialog"
-      aria-modal="true"
-      aria-labelledby="arsenal-modal-title"
-      className="fixed inset-0 z-50 flex items-center justify-center p-3 sm:p-6 bg-black/85 backdrop-blur-md animate-fade-in"
-      onClick={(e) => {
-        if (e.target === e.currentTarget) onClose()
-      }}
-    >
-      <div className="relative flex max-h-[92vh] w-full max-w-4xl flex-col overflow-hidden rounded-2xl border border-holo-cyan/40 bg-panel/95 shadow-[0_0_50px_rgba(0,240,255,0.18)] backdrop-blur-xl">
-        {/* Header */}
+    <ModalShell
+      onClose={onClose}
+      overlayClassName="items-center justify-center p-3 sm:p-6 bg-black/85 backdrop-blur-md animate-fade-in"
+      panelClassName="flex max-h-[92vh] max-w-4xl flex-col overflow-hidden rounded-2xl p-0 shadow-[0_0_50px_rgba(0,240,255,0.18)] backdrop-blur-xl"
+      renderHeader={(_closeBtn, headingId) => (
         <div className="flex items-center justify-between border-b border-white/10 px-5 py-4 bg-black/50">
           <div className="flex items-center gap-3">
             <div className="flex h-10 w-10 items-center justify-center rounded-lg border border-holo-cyan/30 bg-holo-cyan/10 text-xl">
@@ -53,7 +38,7 @@ export default function ArsenalModal({ item, onClose, lang }: Props) {
             <div>
               <div className="flex items-center gap-2">
                 <h2
-                  id="arsenal-modal-title"
+                  id={headingId}
                   className="font-display text-lg sm:text-xl tracking-wide text-slate-100"
                 >
                   {L(item.names, lang)}
@@ -76,9 +61,10 @@ export default function ArsenalModal({ item, onClose, lang }: Props) {
             ✕
           </button>
         </div>
-
-        {/* Modal Scrollable Body */}
-        <div className="overflow-y-auto p-4 sm:p-6 space-y-6">
+      )}
+    >
+      {/* Modal Scrollable Body */}
+      <div className="overflow-y-auto p-4 sm:p-6 space-y-6">
           {/* Tactical Visual Showcase */}
           <div className="relative aspect-16/9 w-full overflow-hidden rounded-xl border border-white/15 bg-black/80 shadow-[0_0_30px_rgba(0,0,0,0.8)]">
             <img
@@ -109,7 +95,7 @@ export default function ArsenalModal({ item, onClose, lang }: Props) {
           <div className="rounded-xl border border-white/10 bg-black/40 p-4 space-y-3 text-xs">
             <div className="grid gap-3 sm:grid-cols-2">
               <div>
-                <span className="font-hud text-[10px] uppercase tracking-wider text-slate-500 block">
+                <span className="font-hud text-[10px] uppercase tracking-wider text-slate-400 block">
                   {lang === 'tr' ? 'Üretici / Menşe' : 'Manufacturer / Origin'}
                 </span>
                 <span className="mt-0.5 block font-medium text-slate-200">
@@ -117,7 +103,7 @@ export default function ArsenalModal({ item, onClose, lang }: Props) {
                 </span>
               </div>
               <div>
-                <span className="font-hud text-[10px] uppercase tracking-wider text-slate-500 block">
+                <span className="font-hud text-[10px] uppercase tracking-wider text-slate-400 block">
                   {lang === 'tr' ? 'Başlıca Kullanıcılar' : 'Primary Users'}
                 </span>
                 <span className="mt-0.5 block font-medium text-slate-200">
@@ -138,7 +124,7 @@ export default function ArsenalModal({ item, onClose, lang }: Props) {
 
           {/* Lore & Historical Dossier */}
           <div className="rounded-xl border border-white/10 bg-black/40 p-4">
-            <div className="mb-1.5 font-hud text-[10px] uppercase tracking-wider text-slate-500">
+            <div className="mb-1.5 font-hud text-[10px] uppercase tracking-wider text-slate-400">
               {lang === 'tr' ? 'Taktik Analiz & Tarihçe' : 'Tactical Analysis & Lore'}
             </div>
             <p className="text-sm leading-relaxed text-slate-200">
@@ -158,7 +144,7 @@ export default function ArsenalModal({ item, onClose, lang }: Props) {
                   key={app}
                   className="rounded border border-white/10 bg-black/50 px-2 py-0.5 font-hud text-[10px] text-slate-300"
                 >
-                  {app}
+                  {appearanceTitle(app, lang)}
                 </span>
               ))}
             </div>
@@ -169,7 +155,6 @@ export default function ArsenalModal({ item, onClose, lang }: Props) {
             <SourceLink source={item.source} />
           </div>
         </div>
-      </div>
-    </div>
+    </ModalShell>
   )
 }

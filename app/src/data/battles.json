@@ -15,11 +15,17 @@
     "combatants": [
       {
         "factionId": "rebel",
-        "commander": { "en": "General Jan Dodonna / Luke Skywalker", "tr": "General Jan Dodonna / Luke Skywalker" }
+        "commander": {
+          "en": "General Jan Dodonna / Luke Skywalker",
+          "tr": "General Jan Dodonna / Luke Skywalker"
+        }
       },
       {
         "factionId": "empire",
-        "commander": { "en": "Grand Moff Tarkin / Darth Vader", "tr": "Grand Moff Tarkin / Darth Vader" }
+        "commander": {
+          "en": "Grand Moff Tarkin / Darth Vader",
+          "tr": "Grand Moff Tarkin / Darth Vader"
+        }
       }
     ],
     "victorFactionId": "rebel",
@@ -27,7 +33,9 @@
       "en": "A decisive clash in galactic history where Luke Skywalker exploited a thermal exhaust port flaw to destroy the first Death Star.",
       "tr": "Luke Skywalker'ın bir termal egzoz deliği zafiyetini kullanarak ilk Ölüm Yıldızı'nı imha ettiği, galaksi tarihinin dönüm noktası savaşı."
     },
-    "appearances": ["ep4"],
+    "appearances": [
+      "anh"
+    ],
     "source": "wookieepedia:Battle of Yavin"
   },
   {
@@ -46,11 +54,17 @@
     "combatants": [
       {
         "factionId": "rebel",
-        "commander": { "en": "General Carlist Rieekan", "tr": "General Carlist Rieekan" }
+        "commander": {
+          "en": "General Carlist Rieekan",
+          "tr": "General Carlist Rieekan"
+        }
       },
       {
         "factionId": "empire",
-        "commander": { "en": "Darth Vader / General Veers", "tr": "Darth Vader / General Veers" }
+        "commander": {
+          "en": "Darth Vader / General Veers",
+          "tr": "Darth Vader / General Veers"
+        }
       }
     ],
     "victorFactionId": "empire",
@@ -58,7 +72,9 @@
       "en": "Imperial Blizzard Force deployed AT-AT walkers to crush the Rebel Echo Base, forcing the Alliance into evacuation across the galaxy.",
       "tr": "İmparatorluk Tipi AT-AT yürüyücülerinin Asi Yankı Üssü'nü ezdiği ve İttifak'ı galaksi geneline tahliyeye zorladığı askeri harekat."
     },
-    "appearances": ["ep5"],
+    "appearances": [
+      "esb"
+    ],
     "source": "wookieepedia:Battle of Hoth"
   },
   {
@@ -77,11 +93,17 @@
     "combatants": [
       {
         "factionId": "rebel",
-        "commander": { "en": "General Lando Calrissian / Han Solo", "tr": "General Lando Calrissian / Han Solo" }
+        "commander": {
+          "en": "General Lando Calrissian / Han Solo",
+          "tr": "General Lando Calrissian / Han Solo"
+        }
       },
       {
         "factionId": "empire",
-        "commander": { "en": "Emperor Palpatine / Darth Vader", "tr": "İmparator Palpatine / Darth Vader" }
+        "commander": {
+          "en": "Emperor Palpatine / Darth Vader",
+          "tr": "İmparator Palpatine / Darth Vader"
+        }
       }
     ],
     "victorFactionId": "rebel",
@@ -89,7 +111,9 @@
       "en": "The climatic battle that saw the destruction of the second Death Star, the death of Emperor Palpatine, and the fall of the Galactic Empire.",
       "tr": "İkinci Ölüm Yıldızı'nın imhası, İmparator Palpatine'in ölümü ve Galaktik İmparatorluk'un çöküşünü getiren nihai galaktik savaş."
     },
-    "appearances": ["ep6"],
+    "appearances": [
+      "rotj"
+    ],
     "source": "wookieepedia:Battle of Endor"
   },
   {
@@ -108,11 +132,17 @@
     "combatants": [
       {
         "factionId": "republic",
-        "commander": { "en": "Master Yoda / Mace Windu", "tr": "Usta Yoda / Mace Windu" }
+        "commander": {
+          "en": "Master Yoda / Mace Windu",
+          "tr": "Usta Yoda / Mace Windu"
+        }
       },
       {
         "factionId": "separatist",
-        "commander": { "en": "Count Dooku", "tr": "Kont Dooku" }
+        "commander": {
+          "en": "Count Dooku",
+          "tr": "Kont Dooku"
+        }
       }
     ],
     "victorFactionId": "republic",
@@ -120,7 +150,10 @@
       "en": "The opening battle of the Clone Wars. The Grand Army of the Republic unveiled its clone trooper legions to rescue Jedi Strike Team.",
       "tr": "Klon Savaşları'nın açılış savaşı. Galaktik Cumhuriyet Büyük Ordusu, Jedi ekibini kurtarmak için Klon Asker lejyonlarını sahaya sürdü."
     },
-    "appearances": ["ep2", "clone-wars"],
+    "appearances": [
+      "aotc",
+      "tcw"
+    ],
     "source": "wookieepedia:First Battle of Geonosis"
   },
   {
@@ -139,11 +172,17 @@
     "combatants": [
       {
         "factionId": "republic",
-        "commander": { "en": "Anakin Skywalker / Obi-Wan Kenobi", "tr": "Anakin Skywalker / Obi-Wan Kenobi" }
+        "commander": {
+          "en": "Anakin Skywalker / Obi-Wan Kenobi",
+          "tr": "Anakin Skywalker / Obi-Wan Kenobi"
+        }
       },
       {
         "factionId": "separatist",
-        "commander": { "en": "General Grievous", "tr": "General Grievous" }
+        "commander": {
+          "en": "General Grievous",
+          "tr": "General Grievous"
+        }
       }
     ],
     "victorFactionId": "republic",
@@ -151,7 +190,9 @@
       "en": "A massive orbital fleet engagement above the galactic capital. Separatist forces kidnapped Chancellor Palpatine before being repelled.",
       "tr": "Galaktik başkentin yörüngesinde gerçekleşen devasa filo savaşı. Ayrılıkçılar Şansölye Palpatine'i kaçırmış ancak püskürtülmüşlerdir."
     },
-    "appearances": ["ep3"],
+    "appearances": [
+      "rots"
+    ],
     "source": "wookieepedia:Battle of Coruscant"
   },
   {
@@ -170,11 +211,17 @@
     "combatants": [
       {
         "factionId": "republic",
-        "commander": { "en": "Ahsoka Tano / Commander Rex", "tr": "Ahsoka Tano / Komutan Rex" }
+        "commander": {
+          "en": "Ahsoka Tano / Commander Rex",
+          "tr": "Ahsoka Tano / Komutan Rex"
+        }
       },
       {
         "factionId": "sith",
-        "commander": { "en": "Maul (Shadow Collective)", "tr": "Maul (Gölge Kolektifi)" }
+        "commander": {
+          "en": "Maul (Shadow Collective)",
+          "tr": "Maul (Gölge Kolektifi)"
+        }
       }
     ],
     "victorFactionId": "republic",
@@ -182,7 +229,9 @@
       "en": "The 332nd Company led by Ahsoka Tano liberated Mandalore from Maul's criminal syndicate right as Order 66 was issued.",
       "tr": "Ahsoka Tano komutasındaki 332. Bölük, tam Emir 66 yürürlüğe girerken Mandalore'u Maul'un suç sendikasından kurtardı."
     },
-    "appearances": ["clone-wars"],
+    "appearances": [
+      "tcw"
+    ],
     "source": "wookieepedia:Siege of Mandalore"
   },
   {
@@ -201,11 +250,17 @@
     "combatants": [
       {
         "factionId": "rebel",
-        "commander": { "en": "Jyn Erso / Cassian Andor", "tr": "Jyn Erso / Cassian Andor" }
+        "commander": {
+          "en": "Jyn Erso / Cassian Andor",
+          "tr": "Jyn Erso / Cassian Andor"
+        }
       },
       {
         "factionId": "empire",
-        "commander": { "en": "Director Orson Krennic", "tr": "Direktör Orson Krennic" }
+        "commander": {
+          "en": "Director Orson Krennic",
+          "tr": "Direktör Orson Krennic"
+        }
       }
     ],
     "victorFactionId": "rebel",
@@ -213,7 +268,9 @@
       "en": "Rogue One squad infiltrated the Imperial security complex on Scarif to transmit the Death Star schematics to Admiral Raddus' fleet.",
       "tr": "Rogue One ekibi, Ölüm Yıldızı şematiklerini Amiral Raddus filosuna iletmek için Scarif'teki İmparatorluk güvenlik kompleksine sızdı."
     },
-    "appearances": ["rogue-one"],
+    "appearances": [
+      "rogue-one"
+    ],
     "source": "wookieepedia:Battle of Scarif"
   },
   {
@@ -232,11 +289,17 @@
     "combatants": [
       {
         "factionId": "new-republic",
-        "commander": { "en": "Commodore Agate", "tr": "Komodor Agate" }
+        "commander": {
+          "en": "Commodore Agate",
+          "tr": "Komodor Agate"
+        }
       },
       {
         "factionId": "empire",
-        "commander": { "en": "Grand Admiral Rae Sloane", "tr": "Büyük Amiral Rae Sloane" }
+        "commander": {
+          "en": "Grand Admiral Rae Sloane",
+          "tr": "Büyük Amiral Rae Sloane"
+        }
       }
     ],
     "victorFactionId": "new-republic",
@@ -244,7 +307,9 @@
       "en": "The final major fleet engagement of the Galactic Civil War. The New Republic defeated the remnant Imperial fleet, leading to the Galactic Concordance.",
       "tr": "Galaktik İç Savaş'ın son büyük filo savaşı. Yeni Cumhuriyet, geriye kalan İmparatorluk filosunu mağlup ederek Galaktik Barış Antlaşması'nı sağladı."
     },
-    "appearances": ["ep7"],
+    "appearances": [
+      "tfa"
+    ],
     "source": "wookieepedia:Battle of Jakku"
   },
   {
@@ -263,11 +328,17 @@
     "combatants": [
       {
         "factionId": "republic",
-        "commander": { "en": "Anakin Skywalker / Obi-Wan Kenobi", "tr": "Anakin Skywalker / Obi-Wan Kenobi" }
+        "commander": {
+          "en": "Anakin Skywalker / Obi-Wan Kenobi",
+          "tr": "Anakin Skywalker / Obi-Wan Kenobi"
+        }
       },
       {
         "factionId": "separatist",
-        "commander": { "en": "General Whorm Loathsom", "tr": "General Whorm Loathsom" }
+        "commander": {
+          "en": "General Whorm Loathsom",
+          "tr": "General Whorm Loathsom"
+        }
       }
     ],
     "victorFactionId": "republic",
@@ -275,7 +346,9 @@
       "en": "Early in the Clone Wars, Skywalker and Kenobi broke a Separatist blockade and siege of the crystal world; Ahsoka Tano arrived here as Anakin’s new Padawan.",
       "tr": "Klon Savaşları’nın başında Skywalker ve Kenobi, bu kristal dünyadaki Ayrılıkçı abluka ve kuşatmayı kırdı; Ahsoka Tano, Anakin’in yeni Padawan’ı olarak burada geldi."
     },
-    "appearances": ["tcw"],
+    "appearances": [
+      "tcw"
+    ],
     "source": "wookieepedia:Battle of Christophsis"
   },
   {
@@ -294,11 +367,17 @@
     "combatants": [
       {
         "factionId": "republic",
-        "commander": { "en": "Obi-Wan Kenobi / Commander Cody", "tr": "Obi-Wan Kenobi / Komutan Cody" }
+        "commander": {
+          "en": "Obi-Wan Kenobi / Commander Cody",
+          "tr": "Obi-Wan Kenobi / Komutan Cody"
+        }
       },
       {
         "factionId": "separatist",
-        "commander": { "en": "General Grievous", "tr": "General Grievous" }
+        "commander": {
+          "en": "General Grievous",
+          "tr": "General Grievous"
+        }
       }
     ],
     "victorFactionId": "republic",
@@ -306,7 +385,9 @@
       "en": "Kenobi tracked General Grievous to the sinkhole world and killed him, while the 212th took Pau City — then Cody received Order 66 and opened fire on his general.",
       "tr": "Kenobi, General Grievous’u bu obruk dünyasında buldu ve öldürdü; 212. Kolordu Pau Şehri’ni aldı — ardından Cody Emir 66’yı aldı ve kendi generaline ateş açtı."
     },
-    "appearances": ["rots"],
+    "appearances": [
+      "rots"
+    ],
     "source": "wookieepedia:Battle of Utapau"
   },
   {
@@ -325,11 +406,17 @@
     "combatants": [
       {
         "factionId": "republic",
-        "commander": { "en": "Grand Master Yoda / Chieftain Tarfful", "tr": "Büyük Usta Yoda / Reis Tarfful" }
+        "commander": {
+          "en": "Grand Master Yoda / Chieftain Tarfful",
+          "tr": "Büyük Usta Yoda / Reis Tarfful"
+        }
       },
       {
         "factionId": "separatist",
-        "commander": { "en": "Separatist Droid Army", "tr": "Ayrılıkçı Droid Ordusu" }
+        "commander": {
+          "en": "Separatist Droid Army",
+          "tr": "Ayrılıkçı Droid Ordusu"
+        }
       }
     ],
     "victorFactionId": "republic",
@@ -337,7 +424,9 @@
       "en": "Clones and Wookiees held Kachirho’s beaches against a droid invasion until Order 66 turned the clones on Yoda, who escaped with the help of Chewbacca and Tarfful.",
       "tr": "Klonlar ve Wookieeler, Kachirho kıyılarını droid istilasına karşı tuttu; ta ki Emir 66 klonları Yoda’ya çevirene dek — Yoda, Chewbacca ve Tarfful’un yardımıyla kaçtı."
     },
-    "appearances": ["rots"],
+    "appearances": [
+      "rots"
+    ],
     "source": "wookieepedia:Battle of Kashyyyk"
   },
   {
@@ -356,11 +445,17 @@
     "combatants": [
       {
         "factionId": "rebel",
-        "commander": { "en": "Ezra Bridger / Hera Syndulla", "tr": "Ezra Bridger / Hera Syndulla" }
+        "commander": {
+          "en": "Ezra Bridger / Hera Syndulla",
+          "tr": "Ezra Bridger / Hera Syndulla"
+        }
       },
       {
         "factionId": "empire",
-        "commander": { "en": "Grand Admiral Thrawn / Governor Arihnda Pryce", "tr": "Büyük Amiral Thrawn / Vali Arihnda Pryce" }
+        "commander": {
+          "en": "Grand Admiral Thrawn / Governor Arihnda Pryce",
+          "tr": "Büyük Amiral Thrawn / Vali Arihnda Pryce"
+        }
       }
     ],
     "victorFactionId": "rebel",
@@ -368,7 +463,9 @@
       "en": "Lothal’s rebels destroyed the Imperial Dome and freed their world; Ezra Bridger called the purrgil, which carried him and Thrawn’s Chimaera off into hyperspace.",
       "tr": "Lothal’in asileri İmparatorluk Kubbesi’ni yıkıp dünyalarını kurtardı; Ezra Bridger purrgilleri çağırdı ve onlar, Ezra’yı ve Thrawn’ın Chimaera’sını hiperuzaya sürükledi."
     },
-    "appearances": ["rebels"],
+    "appearances": [
+      "rebels"
+    ],
     "source": "wookieepedia:Liberation of Lothal"
   },
   {
@@ -387,11 +484,17 @@
     "combatants": [
       {
         "factionId": "resistance",
-        "commander": { "en": "Poe Dameron / Han Solo", "tr": "Poe Dameron / Han Solo" }
+        "commander": {
+          "en": "Poe Dameron / Han Solo",
+          "tr": "Poe Dameron / Han Solo"
+        }
       },
       {
         "factionId": "first-order",
-        "commander": { "en": "General Armitage Hux / Kylo Ren", "tr": "General Armitage Hux / Kylo Ren" }
+        "commander": {
+          "en": "General Armitage Hux / Kylo Ren",
+          "tr": "General Armitage Hux / Kylo Ren"
+        }
       }
     ],
     "victorFactionId": "resistance",
@@ -399,7 +502,9 @@
       "en": "Hours after the superweapon erased the Hosnian system, Resistance X-wings struck its thermal oscillator and Starkiller Base collapsed into a star — the day Kylo Ren killed his father.",
       "tr": "Süper silah Hosnian sistemini sildikten saatler sonra Direniş X-wingleri termal osilatörü vurdu ve Starkiller Üssü bir yıldıza dönüşerek çöktü — Kylo Ren’in babasını öldürdüğü gün."
     },
-    "appearances": ["tfa"],
+    "appearances": [
+      "tfa"
+    ],
     "source": "wookieepedia:Battle of Starkiller Base"
   },
   {
@@ -418,11 +523,17 @@
     "combatants": [
       {
         "factionId": "resistance",
-        "commander": { "en": "General Leia Organa / Luke Skywalker", "tr": "General Leia Organa / Luke Skywalker" }
+        "commander": {
+          "en": "General Leia Organa / Luke Skywalker",
+          "tr": "General Leia Organa / Luke Skywalker"
+        }
       },
       {
         "factionId": "first-order",
-        "commander": { "en": "Supreme Leader Kylo Ren / General Hux", "tr": "Yüce Lider Kylo Ren / General Hux" }
+        "commander": {
+          "en": "Supreme Leader Kylo Ren / General Hux",
+          "tr": "Yüce Lider Kylo Ren / General Hux"
+        }
       }
     ],
     "victorFactionId": "first-order",
@@ -430,7 +541,9 @@
       "en": "The cornered Resistance made its stand in an old Rebel mine on the salt flats; Luke Skywalker’s projection held Kylo Ren long enough for the last survivors to escape aboard the Falcon.",
       "tr": "Köşeye sıkışan Direniş, tuz düzlüklerindeki eski bir Asi madeninde direndi; Luke Skywalker’ın yansıması Kylo Ren’i, son hayatta kalanlar Falcon’la kaçana dek oyaladı."
     },
-    "appearances": ["tlj"],
+    "appearances": [
+      "tlj"
+    ],
     "source": "wookieepedia:Battle of Crait"
   },
   {
@@ -449,11 +562,17 @@
     "combatants": [
       {
         "factionId": "resistance",
-        "commander": { "en": "Poe Dameron / Lando Calrissian", "tr": "Poe Dameron / Lando Calrissian" }
+        "commander": {
+          "en": "Poe Dameron / Lando Calrissian",
+          "tr": "Poe Dameron / Lando Calrissian"
+        }
       },
       {
         "factionId": "sith",
-        "commander": { "en": "Darth Sidious / Allegiant General Pryde", "tr": "Darth Sidious / Bağlı General Pryde" }
+        "commander": {
+          "en": "Darth Sidious / Allegiant General Pryde",
+          "tr": "Darth Sidious / Bağlı General Pryde"
+        }
       }
     ],
     "victorFactionId": "resistance",
@@ -461,7 +580,9 @@
       "en": "The Resistance and a citizens’ fleet answered Lando’s call against the Final Order’s Star Destroyers, while Rey turned Palpatine’s own lightning back on him in the Sith Citadel.",
       "tr": "Direniş ve Lando’nun çağrısına uyan sivil filo Son Emir’in Yıldız Destroyerleriyle çarpıştı; Rey ise Sith Kalesi’nde Palpatine’in şimşeklerini ona geri çevirdi."
     },
-    "appearances": ["tros"],
+    "appearances": [
+      "tros"
+    ],
     "source": "wookieepedia:Battle of Exegol"
   }
 ]

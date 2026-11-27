@@ -14,7 +14,7 @@ function Row({ label, value }: { label: string; value: string | undefined }) {
   if (!value) return null
   return (
     <div className="flex justify-between gap-4 border-b border-white/5 py-1.5 text-[12px]">
-      <span className="shrink-0 text-slate-500">{label}</span>
+      <span className="shrink-0 text-slate-400">{label}</span>
       <span className="text-right text-slate-200">{value}</span>
     </div>
   )
@@ -42,7 +42,7 @@ function FactRow({
     const isUnstated = state === 'unstated'
     return (
       <div className="flex justify-between gap-4 border-b border-white/5 py-1.5 text-[12px]">
-        <span className="shrink-0 text-slate-500">{label}</span>
+        <span className="shrink-0 text-slate-400">{label}</span>
         <span
           className="text-right italic text-slate-500"
           title={t(isUnstated ? 'unstatedHint' : 'unverifiedHint', lang)}
@@ -83,6 +83,7 @@ export default function PlanetPanel({ body }: { body: CelestialBody }) {
   const { lang, era } = useApp()
   const starred = useFavorites().includes(body.id)
   const [factIdx, setFactIdx] = useState(0)
+  const [collapsed, setCollapsed] = useState(false)
   const facts = LL(body.funFacts, lang)
   const faction = factionById(body.affiliationsByEra?.[era])
   const destroyed = destroyedInEra(body, era)
@@ -97,10 +98,14 @@ export default function PlanetPanel({ body }: { body: CelestialBody }) {
     [body, lang],
   )
 
+  const detailMoons = body.moonsDetail ?? []
+  const detailMoonNames = new Set(detailMoons.flatMap((m) => [m.names.en, m.names.tr]))
+  const plainMoons = (body.moons ?? []).filter((name) => !detailMoonNames.has(name))
+
   return (
-    <aside className="pointer-events-auto absolute left-4 top-24 z-10 max-h-[calc(100dvh-8rem)] w-[340px] max-w-[calc(100vw-2rem)] overflow-y-auto overscroll-contain rounded-lg border border-holo-cyan/15 bg-panel/80 p-4 backdrop-blur-md">
+    <aside className="pointer-events-auto absolute left-4 top-20 z-10 max-h-[calc(100dvh-9rem)] w-[340px] max-w-[calc(100vw-2rem)] overflow-y-auto overscroll-contain rounded-lg border border-holo-cyan/15 bg-panel/85 p-3.5 backdrop-blur-md sm:top-24 sm:p-4">
       <div className="mb-1 flex items-baseline justify-between gap-2">
-        <h1 className="font-display text-2xl tracking-[0.2em] text-slate-100">
+        <h1 className="font-display text-xl tracking-[0.2em] text-slate-100 sm:text-2xl">
           {L(body.names, lang).toUpperCase()}
         </h1>
         <div className="flex shrink-0 items-baseline gap-2">
@@ -113,13 +118,23 @@ export default function PlanetPanel({ body }: { body: CelestialBody }) {
             aria-label={t(starred ? 'removeFavorite' : 'addFavorite', lang)}
             title={t(starred ? 'removeFavorite' : 'addFavorite', lang)}
             className={`text-[14px] leading-none transition-colors ${
-              starred ? 'text-star-gold' : 'text-slate-600 hover:text-star-gold/70'
+              starred ? 'text-star-gold' : 'text-slate-400 hover:text-star-gold/80'
             }`}
           >
             {starred ? '★' : '☆'}
           </button>
+          <button
+            type="button"
+            onClick={() => setCollapsed((c) => !c)}
+            aria-expanded={!collapsed}
+            aria-label={collapsed ? (lang === 'tr' ? 'Paneli aç' : 'Expand panel') : lang === 'tr' ? 'Paneli küçült' : 'Collapse panel'}
+            className="rounded border border-white/10 px-1.5 py-0.5 text-[11px] text-slate-300 hover:text-holo-cyan md:hidden"
+          >
+            {collapsed ? '▾' : '▴'}
+          </button>
         </div>
       </div>
+      <div className={collapsed ? 'hidden md:block' : 'block'}>
       <Aurebesh
         text={L(body.names, 'en')}
         className="mb-1 block text-[12px] tracking-[0.3em] text-holo-cyan/40"
@@ -192,20 +207,29 @@ export default function PlanetPanel({ body }: { body: CelestialBody }) {
           label={t('suns', lang)}
           value={body.suns?.map((s) => s.name).join(' · ')}
         />
-        <Row
-          label={t('moons', lang)}
-          value={
-            body.moons?.length
-              ? body.moons.join(' · ')
-              : body.stats?.moonCount
-                ? String(body.stats?.moonCount)
-                : undefined
-          }
-        />
+        {(detailMoons.length > 0 || plainMoons.length > 0 || body.stats?.moonCount) && (
+          <div className="flex justify-between gap-4 border-b border-white/5 py-1.5 text-[12px]">
+            <span className="shrink-0 text-slate-400">{t('moons', lang)}</span>
+            <span className="flex flex-wrap justify-end gap-x-1.5 gap-y-0.5 text-right text-slate-200">
+              {detailMoons.map((m, idx) => (
+                <span key={m.id}>
+                  <Link to={`/planet/${m.id}`} className="text-holo-cyan hover:underline">
+                    {L(m.names, lang)}
+                  </Link>
+                  {(idx < detailMoons.length - 1 || plainMoons.length > 0) && ' ·'}
+                </span>
+              ))}
+              {plainMoons.length > 0 && <span>{plainMoons.join(' · ')}</span>}
+              {detailMoons.length === 0 && plainMoons.length === 0 && body.stats?.moonCount && (
+                <span>{String(body.stats.moonCount)}</span>
+              )}
+            </span>
+          </div>
+        )}
       </div>
 
       <div className="mb-3">
-        <div className="mb-1 text-[10px] uppercase tracking-[0.25em] text-slate-500">
+        <div className="mb-1 text-[10px] uppercase tracking-[0.25em] text-slate-400">
           {t('appearances', lang)}
         </div>
         <div className="flex flex-wrap gap-1">
@@ -252,11 +276,12 @@ export default function PlanetPanel({ body }: { body: CelestialBody }) {
           href={source.url}
           target="_blank"
           rel="noreferrer"
-          className="mt-3 block text-[10px] tracking-wide text-slate-600 transition-colors hover:text-holo-cyan"
+          className="mt-3 block text-[10px] tracking-wide text-slate-400 transition-colors hover:text-holo-cyan"
         >
           {t('sourceLink', lang)}: {source.source.replace('wookieepedia:', 'Wookieepedia · ')} ↗
         </a>
       )}
+      </div>
     </aside>
   )
 }

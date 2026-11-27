@@ -197,7 +197,7 @@ export interface Character {
 
 export interface MediaEntry {
   id: string
-  type: 'film' | 'series' | 'game'
+  type: 'film' | 'series' | 'game' | 'book' | 'comic'
   title: Localized
   year: string // "1977" or "2008–2020"
 }

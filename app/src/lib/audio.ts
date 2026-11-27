@@ -1,13 +1,14 @@
 // Web Audio API synthesizer for sci-fi Holocron UI audio feedback.
 // Zero external assets required — synthesized procedurally.
 
+import { readStorage, writeStorage } from './storage'
+
 /** the visitor's choice survives a reload, like every other app preference */
 const STORAGE_KEY = 'ga-sfx'
 
 class AudioEngine {
   private ctx: AudioContext | null = null
-  private enabled: boolean =
-    typeof localStorage === 'undefined' || localStorage.getItem(STORAGE_KEY) !== '0'
+  private enabled: boolean = readStorage(STORAGE_KEY) !== '0'
 
   private init() {
     if (!this.ctx && typeof window !== 'undefined') {
@@ -27,7 +28,7 @@ class AudioEngine {
 
   public setMuted(muted: boolean) {
     this.enabled = !muted
-    if (typeof localStorage !== 'undefined') localStorage.setItem(STORAGE_KEY, muted ? '0' : '1')
+    writeStorage(STORAGE_KEY, muted ? '0' : '1')
   }
 
   /** Subtle holographic button hover click */

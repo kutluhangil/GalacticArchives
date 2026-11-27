@@ -3,6 +3,7 @@
 import { create } from 'zustand'
 import type { EraId } from '../types/lore'
 import { simClock } from '../lib/sim-clock'
+import { readStorage, writeStorage } from '../lib/storage'
 
 export type Lang = 'en' | 'tr'
 export type Quality = 'auto' | 'low' | 'high'
@@ -55,19 +56,25 @@ interface AppState {
   toggleClockPlaying: () => void
 }
 
-const storedLang = (localStorage.getItem('ga-lang') as Lang | null) ?? 'tr'
-const storedEra = (localStorage.getItem('ga-era') as EraId | null) ?? 'empire'
-const storedQuality = (localStorage.getItem('ga-quality') as Quality | null) ?? 'auto'
-const storedLegends = localStorage.getItem('ga-legends') === '1'
+const storedLang = (readStorage('ga-lang') as Lang | null) ?? 'tr'
+const storedEra = (readStorage('ga-era') as EraId | null) ?? 'empire'
+const storedQuality = (readStorage('ga-quality') as Quality | null) ?? 'auto'
+const storedLegends = readStorage('ga-legends') === '1'
 // lanes are part of what the map is, so they are on until switched off
-const storedLanes = localStorage.getItem('ga-lanes') !== '0'
-const storedTerritory = localStorage.getItem('ga-territory') === '1'
+const storedLanes = readStorage('ga-lanes') !== '0'
+const storedTerritory = readStorage('ga-territory') === '1'
 // sound is part of the console feel, so it is on until switched off
-const storedSfx = localStorage.getItem('ga-sfx') !== '0'
+const storedSfx = readStorage('ga-sfx') !== '0'
 // a continuous sound nobody asked for is a reason to close the tab: off until chosen
-const storedAmbience = localStorage.getItem('ga-ambience') === '1'
+const storedAmbience = readStorage('ga-ambience') === '1'
+const rawSpeed = Number(readStorage('ga-clock-speed'))
+const storedClockSpeed = Number.isFinite(rawSpeed) && rawSpeed > 0 ? rawSpeed : 1
+const storedClockPlaying = readStorage('ga-clock-playing') !== '0'
 // never boot into the Legends-only era with the layer off
 const bootEra: EraId = storedEra === 'old-republic' && !storedLegends ? 'empire' : storedEra
+
+simClock.setSpeed(storedClockSpeed)
+if (!storedClockPlaying) simClock.pause()
 
 export const useApp = create<AppState>((set, get) => ({
   lang: storedLang,
@@ -80,37 +87,37 @@ export const useApp = create<AppState>((set, get) => ({
   ambience: storedAmbience,
   veil: 'open',
   tour: null,
-  clockSpeed: 1,
-  clockPlaying: true,
+  clockSpeed: storedClockSpeed,
+  clockPlaying: storedClockPlaying,
   setLang: (lang) => {
-    localStorage.setItem('ga-lang', lang)
+    writeStorage('ga-lang', lang)
     set({ lang })
   },
   setEra: (era) => {
-    localStorage.setItem('ga-era', era)
+    writeStorage('ga-era', era)
     set({ era })
   },
   setQuality: (quality) => {
-    localStorage.setItem('ga-quality', quality)
+    writeStorage('ga-quality', quality)
     set({ quality })
   },
   setLegends: (legends) => {
-    localStorage.setItem('ga-legends', legends ? '1' : '0')
+    writeStorage('ga-legends', legends ? '1' : '0')
     // the Old Republic era only exists with the layer on; leaving it selected
     // when the layer is switched off would strand the timeline on a hidden era
     if (!legends && get().era === 'old-republic') {
-      localStorage.setItem('ga-era', 'empire')
+      writeStorage('ga-era', 'empire')
       set({ legends, era: 'empire' })
       return
     }
     set({ legends })
   },
   setLanes: (lanes) => {
-    localStorage.setItem('ga-lanes', lanes ? '1' : '0')
+    writeStorage('ga-lanes', lanes ? '1' : '0')
     set({ lanes })
   },
   setTerritory: (territory) => {
-    localStorage.setItem('ga-territory', territory ? '1' : '0')
+    writeStorage('ga-territory', territory ? '1' : '0')
     set({ territory })
   },
   setSfx: (sfxOn) => {
@@ -118,12 +125,12 @@ export const useApp = create<AppState>((set, get) => ({
     // respects the choice without the store having to reach it. Telling a
     // loaded engine is a dynamic import on purpose: the synthesiser is not
     // worth carrying in the first-paint chunk for a preference nobody may touch.
-    localStorage.setItem('ga-sfx', sfxOn ? '1' : '0')
+    writeStorage('ga-sfx', sfxOn ? '1' : '0')
     void import('../lib/audio').then((m) => m.sfx.setMuted(!sfxOn))
     set({ sfx: sfxOn })
   },
   setAmbience: (ambience) => {
-    localStorage.setItem('ga-ambience', ambience ? '1' : '0')
+    writeStorage('ga-ambience', ambience ? '1' : '0')
     set({ ambience })
   },
   setVeil: (veil) => set({ veil }),
@@ -139,11 +146,15 @@ export const useApp = create<AppState>((set, get) => ({
   endTour: () => set({ tour: null }),
   setClockSpeed: (s) => {
     simClock.setSpeed(s)
+    writeStorage('ga-clock-speed', String(s))
+    writeStorage('ga-clock-playing', '1')
     set({ clockSpeed: s, clockPlaying: true })
   },
   toggleClockPlaying: () => {
-    if (get().clockPlaying) simClock.pause()
-    else simClock.resume()
-    set({ clockPlaying: !get().clockPlaying })
+    const next = !get().clockPlaying
+    if (next) simClock.resume()
+    else simClock.pause()
+    writeStorage('ga-clock-playing', next ? '1' : '0')
+    set({ clockPlaying: next })
   },
 }))

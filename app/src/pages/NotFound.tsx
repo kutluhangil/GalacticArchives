@@ -26,7 +26,7 @@ export default function NotFound() {
           {t('notFoundBody', lang)}
         </p>
 
-        <p className="mt-6 font-hud text-[10px] uppercase tracking-[0.2em] text-slate-600">
+        <p className="mt-6 font-hud text-[10px] uppercase tracking-[0.2em] text-slate-400">
           {t('notFoundPath', lang)}
         </p>
         <code className="mt-1 max-w-full truncate rounded border border-white/10 bg-black/40 px-3 py-1.5 font-mono text-[11px] text-slate-400">

@@ -64,7 +64,7 @@ export default function HoloNetTicker({ era, lang, onGo }: { era: EraId; lang: L
       onMouseLeave={() => setHeld(false)}
       onFocus={() => setHeld(true)}
       onBlur={() => setHeld(false)}
-      className="pointer-events-auto absolute bottom-4 left-1/2 z-10 flex w-[min(560px,calc(100vw-2rem))] -translate-x-1/2 items-center gap-2 rounded border border-holo-cyan/25 bg-panel/80 px-2 py-1 font-hud text-[11px] backdrop-blur-md max-md:bottom-14"
+      className="pointer-events-auto absolute bottom-16 left-1/2 z-10 flex w-[min(560px,calc(100vw-2rem))] -translate-x-1/2 items-center gap-2 rounded border border-holo-cyan/25 bg-panel/80 px-2 py-1 font-hud text-[11px] backdrop-blur-md xl:bottom-4"
     >
       <span className="shrink-0 animate-pulse text-[9px] font-bold tracking-[0.3em] text-sith-red">● HOLONET</span>
       <button
@@ -76,7 +76,7 @@ export default function HoloNetTicker({ era, lang, onGo }: { era: EraId; lang: L
         <span className="mr-1.5 text-star-gold">{item.year}</span>
         {item.text}
       </button>
-      <span className="shrink-0 text-[9px] text-slate-500" aria-hidden>
+      <span className="shrink-0 text-[9px] text-slate-400 tabular-nums" aria-hidden>
         {(index % items.length) + 1}/{items.length}
       </span>
       <button

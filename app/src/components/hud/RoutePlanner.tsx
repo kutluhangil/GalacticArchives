@@ -58,7 +58,7 @@ export default function RoutePlanner({ onCourse }: RoutePlannerProps) {
     id: string,
   ) => (
     <label htmlFor={id} className="block">
-      <span className="mb-0.5 block font-hud text-[9px] uppercase tracking-[0.25em] text-slate-500">
+      <span className="mb-0.5 block font-hud text-[9px] uppercase tracking-[0.25em] text-slate-400">
         {label}
       </span>
       <select
@@ -92,7 +92,7 @@ export default function RoutePlanner({ onCourse }: RoutePlannerProps) {
   return (
     // on a phone the panel spans the width, so it sits a row above the map
     // hint in the bottom-left rather than on top of it
-    <div className="pointer-events-auto absolute bottom-10 right-4 z-20 w-[min(20rem,calc(100vw-2rem))] sm:bottom-4">
+    <div className="pointer-events-auto absolute bottom-4 right-4 z-20 w-[min(20rem,calc(100vw-2rem))]">
       <button
         onClick={() => setOpen((o) => !o)}
         aria-expanded={open}
@@ -130,14 +130,14 @@ export default function RoutePlanner({ onCourse }: RoutePlannerProps) {
                 className="mt-2 space-y-1 border-t border-white/5 pt-2"
               >
                 <li className="text-[11px] leading-snug">
-                  <span className="font-hud text-[9px] uppercase tracking-[0.2em] text-slate-500">
+                  <span className="font-hud text-[9px] uppercase tracking-[0.2em] text-slate-400">
                     {t('courseDeparture', lang)}
                   </span>{' '}
                   <span className="text-slate-300">{course.legs[0].from.label}</span>
                 </li>
                 {course.legs.map((leg, i) => (
                   <li key={`${leg.from.article}-${leg.to.article}`} className="text-[11px] leading-snug">
-                    <span className="text-slate-500">{i + 1}.</span>{' '}
+                    <span className="text-slate-400">{i + 1}.</span>{' '}
                     {leg.to.bodyId ? (
                       <button
                         onClick={() => flyTo(`/planet/${leg.to.bodyId}`)}
@@ -148,7 +148,7 @@ export default function RoutePlanner({ onCourse }: RoutePlannerProps) {
                     ) : (
                       <span className="text-slate-300">{leg.to.label}</span>
                     )}
-                    <span className="block pl-4 text-[10px] text-slate-500">
+                    <span className="block pl-4 text-[10px] text-slate-400">
                       {laneName(leg.routeId)} ·{' '}
                       {/* the navigator grid resolves to 15 parsecs, so two stops
                           in one square measure as zero rather than as nothing */}
@@ -171,7 +171,7 @@ export default function RoutePlanner({ onCourse }: RoutePlannerProps) {
             </>
           )}
 
-          <p className="mt-2.5 border-t border-white/5 pt-2 text-[10px] leading-snug text-slate-600">
+          <p className="mt-2.5 border-t border-white/5 pt-2 text-[10px] leading-snug text-slate-400">
             {t('courseScale', lang)}
           </p>
         </div>

@@ -37,7 +37,7 @@ export default function RelationshipExplorer({
         <h2 className="font-hud text-[12px] uppercase tracking-[0.35em] text-slate-400">
           {t('archiveConnections', lang)}
         </h2>
-        <span className="text-[10px] text-slate-600">{focalLabel}</span>
+        <span className="text-[10px] text-slate-400">{focalLabel}</span>
       </div>
 
       <svg
@@ -66,13 +66,13 @@ export default function RelationshipExplorer({
               to={item.to}
               className="group block rounded border border-white/8 bg-black/20 px-3 py-2 transition-colors hover:border-holo-cyan/45 focus-visible:outline-solid focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-holo-cyan"
             >
-              <span className="block text-[10px] uppercase tracking-[0.2em] text-slate-500">
+              <span className="block text-[10px] uppercase tracking-[0.2em] text-slate-400">
                 {t(relationKey[item.relation], lang)}
               </span>
               <span className="mt-0.5 block text-[13px] text-slate-200 group-hover:text-holo-cyan">
                 {item.label}
               </span>
-              <span className="mt-1 block text-[10px] text-slate-600">
+              <span className="mt-1 block text-[10px] text-slate-400">
                 {t('relationshipEvidence', lang)}: {item.evidence}
               </span>
             </Link>

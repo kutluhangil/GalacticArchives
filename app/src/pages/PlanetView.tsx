@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react'
-import { useParams } from 'react-router'
+import { useParams, useSearchParams } from 'react-router'
 import type { CelestialBody, Poi } from '../types/lore'
 import { PlanetEngine, type PoiScreenPos } from '../lib/engine/planet-engine'
 import { simClock } from '../lib/sim-clock'
@@ -11,6 +11,7 @@ import { useDocumentTitle } from '../hooks/useDocumentTitle'
 import TopBar from '../components/hud/TopBar'
 import PlanetPanel from '../components/hud/PlanetPanel'
 import TimeBar from '../components/hud/TimeBar'
+import CameraControls from '../components/hud/CameraControls'
 import { useFlyTo } from '../components/useFlyTo'
 import EraDissolve from '../components/EraDissolve'
 import { useEraDissolve } from '../components/useEraDissolve'
@@ -21,6 +22,8 @@ import { detectRenderCompatibility, type RenderCompatibility } from '../lib/rend
 
 export default function PlanetView() {
   const { id = 'tatooine' } = useParams()
+  const [searchParams] = useSearchParams()
+  const requestedPoi = searchParams.get('poi')
   const lang = useApp((s) => s.lang)
   const era = useApp((s) => s.era)
   const ambience = useApp((s) => s.ambience)
@@ -75,14 +78,17 @@ export default function PlanetView() {
           if (parent) host = parent.id
         }
       }
-      if (!cancelled) setLoaded({ id, body: b, systemHost: host })
+      if (!cancelled) {
+        setLoaded({ id, body: b, systemHost: host })
+        setActivePoi(requestedPoi ? (b.poi ?? []).find((p) => p.id === requestedPoi) ?? null : null)
+      }
     }).catch((error: unknown) => {
       if (!cancelled) setLoadError({ id, error })
     })
     return () => {
       cancelled = true
     }
-  }, [id])
+  }, [id, requestedPoi])
 
   useEffect(() => {
     if (!body || !canvasRef.current || !renderCompatibility.supported) return
@@ -100,6 +106,7 @@ export default function PlanetView() {
             onFps: setFps,
             onPoiPositions: setPoiPos,
             onAssetError: (error) => setTextureError({ id, error }),
+            onContextLost: () => setRenderCompatibility({ supported: false, reason: 'context-creation-failed' }),
           })
           engine.init(body, era)
           engineRef.current = engine
@@ -143,17 +150,27 @@ export default function PlanetView() {
       {pois.map((poi) => {
         const pos = poiPos.find((p) => p.id === poi.id)
         if (!pos?.visible) return null
+        const open = activePoi?.id === poi.id
         return (
           <button
             key={poi.id}
+            type="button"
             style={{ left: pos.x, top: pos.y }}
+            aria-expanded={open}
+            aria-label={L(poi.names, lang)}
+            onClick={() => setActivePoi((cur) => (cur?.id === poi.id ? null : poi))}
+            onFocus={() => setActivePoi(poi)}
             onMouseEnter={() => setActivePoi(poi)}
-            onMouseLeave={() => setActivePoi(null)}
-            className="absolute z-10 -translate-x-1/2 -translate-y-1/2"
+            onMouseLeave={() => setActivePoi((cur) => (cur?.id === poi.id ? null : cur))}
+            className="absolute z-10 flex h-8 w-8 -translate-x-1/2 -translate-y-1/2 items-center justify-center rounded-full focus:outline-hidden focus:ring-2 focus:ring-holo-cyan/70"
           >
-            <span className="block h-2.5 w-2.5 rounded-full border border-holo-cyan bg-holo-cyan/25 shadow-[0_0_8px_rgba(102,217,255,0.8)] transition-transform hover:scale-150" />
-            {activePoi?.id === poi.id && (
-              <span className="absolute left-3 top-0 z-20 w-56 rounded border border-holo-cyan/25 bg-panel/95 p-2 text-left backdrop-blur-sm">
+            <span
+              className={`block h-2.5 w-2.5 rounded-full border border-holo-cyan bg-holo-cyan/35 shadow-[0_0_8px_rgba(102,217,255,0.8)] transition-transform ${
+                open ? 'scale-150' : 'hover:scale-150'
+              }`}
+            />
+            {open && (
+              <span className="absolute left-7 top-0 z-20 w-56 rounded border border-holo-cyan/25 bg-panel/95 p-2 text-left backdrop-blur-sm">
                 <span className="block text-[11px] font-semibold tracking-wider text-holo-cyan">
                   {L(poi.names, lang)}
                 </span>
@@ -166,6 +183,14 @@ export default function PlanetView() {
         )
       })}
 
+      {/* Camera zoom & reset controls */}
+      <CameraControls
+        lang={lang}
+        onZoomIn={() => engineRef.current?.zoomBy(0.8)}
+        onZoomOut={() => engineRef.current?.zoomBy(1.25)}
+        onReset={() => engineRef.current?.resetView()}
+      />
+
       <button
         onClick={() => departTo(`/system/${systemHost}`)}
         className="pointer-events-auto absolute bottom-4 right-4 z-20 rounded border border-white/10 bg-panel/80 px-3 py-1.5 text-[12px] tracking-wide text-slate-200 backdrop-blur-md transition-colors hover:border-holo-cyan/50 hover:text-holo-cyan"
@@ -176,7 +201,7 @@ export default function PlanetView() {
       {id === 'kessel' && <KesselRun />}
       {id === 'ahch-to' && <Porg />}
 
-      <div className="pointer-events-none absolute bottom-4 left-4 z-10 text-[10px] tracking-wider text-slate-600">
+      <div className="pointer-events-none hidden absolute bottom-4 left-4 z-10 text-[10px] tracking-wider text-slate-400 sm:block">
         {t('dragHint', lang)} · {Math.round(fps)} fps
       </div>
 

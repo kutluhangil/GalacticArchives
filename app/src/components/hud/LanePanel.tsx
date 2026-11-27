@@ -47,7 +47,7 @@ export default function LanePanel({ routeId, onClose }: LanePanelProps) {
 
       <p className="mt-1.5 text-[11.5px] leading-snug text-slate-300">{L(route.blurb, lang)}</p>
 
-      <p className="mt-2 font-hud text-[10px] uppercase tracking-[0.2em] text-slate-500">
+      <p className="mt-2 font-hud text-[10px] uppercase tracking-[0.2em] text-slate-400">
         {route.stops.length} {t('laneStops', lang)} · {kept.length} {t('laneInArchive', lang)} ·{' '}
         {Math.round(laneLengthParsecs(route))} {t('courseParsecs', lang)}
       </p>
@@ -66,7 +66,7 @@ export default function LanePanel({ routeId, onClose }: LanePanelProps) {
       <ol className="mt-2.5 max-h-[40vh] space-y-1 overflow-y-auto border-t border-white/5 pt-2">
         {route.stops.map((stop, i) => (
           <li key={`${stop.article}-${i}`} className="text-[11px] leading-snug">
-            <span className="text-slate-500">{i + 1}.</span>{' '}
+            <span className="text-slate-400">{i + 1}.</span>{' '}
             {stop.bodyId ? (
               <button
                 onClick={() => flyTo(`/planet/${stop.bodyId}`)}
@@ -75,9 +75,9 @@ export default function LanePanel({ routeId, onClose }: LanePanelProps) {
                 {stopLabel(stop)}
               </button>
             ) : (
-              <span className="text-slate-400">{stopLabel(stop)}</span>
+              <span className="text-slate-300">{stopLabel(stop)}</span>
             )}
-            <span className="pl-1.5 text-[10px] text-slate-600">{stop.coordinates}</span>
+            <span className="pl-1.5 text-[10px] text-slate-400">{stop.coordinates}</span>
           </li>
         ))}
       </ol>
@@ -86,7 +86,7 @@ export default function LanePanel({ routeId, onClose }: LanePanelProps) {
         href={articleUrl(route.source)}
         target="_blank"
         rel="noreferrer"
-        className="mt-2 block border-t border-white/5 pt-2 text-[10px] text-slate-500 transition-colors hover:text-holo-cyan"
+        className="mt-2 block border-t border-white/5 pt-2 text-[10px] text-slate-400 transition-colors hover:text-holo-cyan"
       >
         {t('laneSource', lang)} ↗
       </a>

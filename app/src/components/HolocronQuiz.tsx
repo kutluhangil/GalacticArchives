@@ -2,9 +2,12 @@ import { useState } from 'react'
 import { useApp } from '../state/app'
 import { sfx } from '../lib/audio'
 import { L } from '../lib/lore'
+import { readStorage, writeStorage } from '../lib/storage'
 import { tours } from '../lib/tours'
 import ModalShell from './ModalShell'
 import { useLater } from '../hooks/useLater'
+
+const QUIZ_BEST_KEY = 'ga-quiz-best'
 
 interface Question {
   qEn: string
@@ -45,7 +48,7 @@ const QUIZ_QUESTIONS: Question[] = [
   },
   {
     qEn: 'Who commanded the Separatist droid army during the Clone Wars?',
-    qTr: 'Klon Savaşları sırasında Ayrılıkçı droyd ordusuna kim komuta etmiştir?',
+    qTr: 'Klon Savaşları sırasında Ayrılıkçı droid ordusuna kim komuta etmiştir?',
     optionsEn: ['Count Dooku', 'General Grievous', 'Darth Maul', 'Jango Fett'],
     optionsTr: ['Kont Dooku', 'General Grievous', 'Darth Maul', 'Jango Fett'],
     answerIdx: 1,
@@ -71,6 +74,7 @@ export default function HolocronQuiz({ onClose }: { onClose: () => void }) {
   const startTour = useApp((s) => s.startTour)
   const [currentIdx, setCurrentIdx] = useState(0)
   const [score, setScore] = useState(0)
+  const [bestScore, setBestScore] = useState(() => Number(readStorage(QUIZ_BEST_KEY)) || 0)
   const [finished, setFinished] = useState(false)
   const [selectedOpt, setSelectedOpt] = useState<number | null>(null)
   const later = useLater()
@@ -81,9 +85,10 @@ export default function HolocronQuiz({ onClose }: { onClose: () => void }) {
     if (selectedOpt !== null) return
     setSelectedOpt(idx)
     const isCorrect = idx === currentQ.answerIdx
+    const nextScore = isCorrect ? score + 1 : score
     if (isCorrect) {
       sfx.playSelect()
-      setScore((s) => s + 1)
+      setScore(nextScore)
     } else {
       sfx.playHover()
     }
@@ -93,6 +98,10 @@ export default function HolocronQuiz({ onClose }: { onClose: () => void }) {
         setCurrentIdx((i) => i + 1)
         setSelectedOpt(null)
       } else {
+        if (nextScore > bestScore) {
+          setBestScore(nextScore)
+          writeStorage(QUIZ_BEST_KEY, String(nextScore))
+        }
         setFinished(true)
       }
     }, 1200)
@@ -101,7 +110,7 @@ export default function HolocronQuiz({ onClose }: { onClose: () => void }) {
   const getRank = () => {
     if (score === 5) return lang === 'tr' ? '🏆 GALAKTİK BAŞ ARŞİVCİ' : '🏆 GRAND ARCHIVAL MASTER'
     if (score >= 3) return lang === 'tr' ? '⚔️ JEDI ARŞİV MUHAFIZI' : '⚔️ JEDI ARCHIVIST'
-    return lang === 'tr' ? '📜 ARŞİV ÇIRAGI' : '📜 ARCHIVAL CHRONICLER'
+    return lang === 'tr' ? '📜 ARŞİV ÇIRAĞI' : '📜 ARCHIVAL CHRONICLER'
   }
 
   // Colour alone said whether an answer was right, and nothing announced the
@@ -122,11 +131,14 @@ export default function HolocronQuiz({ onClose }: { onClose: () => void }) {
       <div className="mt-4">
         {!finished ? (
           <div>
-            <div className="mb-2 flex items-center justify-between text-[11px] font-hud tracking-widest text-slate-400">
+            <div className="mb-2 flex items-center justify-between text-[11px] font-hud tracking-widest text-slate-400 tabular-nums">
               <span>
                 {lang === 'tr' ? 'SORU' : 'QUESTION'} {currentIdx + 1} / {QUIZ_QUESTIONS.length}
               </span>
-              <span className="text-holo-cyan">{lang === 'tr' ? 'PUAN' : 'SCORE'}: {score}</span>
+              <span className="text-holo-cyan">
+                {lang === 'tr' ? 'PUAN' : 'SCORE'}: {score}
+                {bestScore > 0 && ` · ${lang === 'tr' ? 'EN İYİ' : 'BEST'}: ${bestScore}`}
+              </span>
             </div>
 
             <h3 className="mb-6 font-display text-[15px] leading-relaxed tracking-wide text-slate-100">
@@ -219,7 +231,7 @@ export default function HolocronQuiz({ onClose }: { onClose: () => void }) {
                       onClose()
                       startTour({ kind: 'authored', id: other.tour })
                     }}
-                    className="ml-2 font-hud text-[10.5px] text-slate-500 underline-offset-2 hover:text-slate-300 hover:underline"
+                    className="ml-2 font-hud text-[10.5px] text-slate-400 underline-offset-2 hover:text-slate-200 hover:underline"
                   >
                     {lang === 'tr' ? `ya da: ${other.title.tr}` : `or: ${other.title.en}`}
                   </button>

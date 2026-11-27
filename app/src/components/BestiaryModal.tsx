@@ -1,10 +1,10 @@
 // Bestiary Creature Dossier Modal — Galactic Wildlife & Apex Predators
 // Biological classifications, behavioral ecology, danger ratings, and canonical encounters.
 
-import { useEffect } from 'react'
 import type { BestiaryCreature } from '../types/lore'
-import { L, LL } from '../lib/lore'
+import { appearanceTitle, L, LL } from '../lib/lore'
 import Aurebesh from './Aurebesh'
+import ModalShell from './ModalShell'
 import SourceLink from './SourceLink'
 
 interface Props {
@@ -14,15 +14,6 @@ interface Props {
 }
 
 export default function BestiaryModal({ creature, onClose, lang }: Props) {
-  useEffect(() => {
-    if (!creature) return
-    const onKey = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') onClose()
-    }
-    window.addEventListener('keydown', onKey)
-    return () => window.removeEventListener('keydown', onKey)
-  }, [creature, onClose])
-
   if (!creature) return null
 
   const dangerConfig = {
@@ -49,17 +40,11 @@ export default function BestiaryModal({ creature, onClose, lang }: Props) {
   }[creature.dangerLevel]
 
   return (
-    <div
-      role="dialog"
-      aria-modal="true"
-      aria-labelledby="bestiary-modal-title"
-      className="fixed inset-0 z-50 flex items-center justify-center p-3 sm:p-6 bg-black/85 backdrop-blur-md animate-fade-in"
-      onClick={(e) => {
-        if (e.target === e.currentTarget) onClose()
-      }}
-    >
-      <div className="relative flex max-h-[92vh] w-full max-w-4xl flex-col overflow-hidden rounded-2xl border border-holo-cyan/40 bg-panel/95 shadow-[0_0_50px_rgba(0,240,255,0.18)] backdrop-blur-xl">
-        {/* Header */}
+    <ModalShell
+      onClose={onClose}
+      overlayClassName="items-center justify-center p-3 sm:p-6 bg-black/85 backdrop-blur-md animate-fade-in"
+      panelClassName="flex max-h-[92vh] max-w-4xl flex-col overflow-hidden rounded-2xl p-0 shadow-[0_0_50px_rgba(0,240,255,0.18)] backdrop-blur-xl"
+      renderHeader={(_closeBtn, headingId) => (
         <div className="flex items-center justify-between border-b border-white/10 px-5 py-4 bg-black/50">
           <div className="flex items-center gap-3">
             <div className="flex h-10 w-10 items-center justify-center rounded-lg border border-holo-cyan/30 bg-holo-cyan/10 text-xl">
@@ -68,7 +53,7 @@ export default function BestiaryModal({ creature, onClose, lang }: Props) {
             <div>
               <div className="flex items-center gap-2">
                 <h2
-                  id="bestiary-modal-title"
+                  id={headingId}
                   className="font-display text-lg sm:text-xl tracking-wide text-slate-100"
                 >
                   {L(creature.names, lang)}
@@ -81,12 +66,13 @@ export default function BestiaryModal({ creature, onClose, lang }: Props) {
               </div>
               <p className="text-xs text-slate-400 flex items-center gap-2 mt-0.5">
                 <span>{L(creature.classification, lang)}</span>
-                <span className="text-slate-600">·</span>
+                <span className="text-slate-400">·</span>
                 <Aurebesh text={creature.names.en} className="text-holo-cyan/60 text-[10px]" />
               </p>
             </div>
           </div>
           <button
+            type="button"
             onClick={onClose}
             aria-label={lang === 'tr' ? 'Kapat' : 'Close'}
             className="flex h-9 w-9 items-center justify-center rounded-lg border border-white/10 bg-white/5 text-slate-400 hover:border-holo-cyan/40 hover:bg-holo-cyan/10 hover:text-holo-cyan transition-colors"
@@ -94,9 +80,10 @@ export default function BestiaryModal({ creature, onClose, lang }: Props) {
             ✕
           </button>
         </div>
-
-        {/* Scrollable Content */}
-        <div className="flex-1 overflow-y-auto p-5 sm:p-6 space-y-6">
+      )}
+    >
+      {/* Scrollable Content */}
+      <div className="flex-1 overflow-y-auto p-5 sm:p-6 space-y-6">
           {/* Main Visual Asset (16:9 Archival Photo) */}
           <div className="relative aspect-video w-full overflow-hidden rounded-xl border border-holo-cyan/30 bg-space-dark/80 shadow-inner">
             <img
@@ -106,7 +93,7 @@ export default function BestiaryModal({ creature, onClose, lang }: Props) {
               loading="lazy"
             />
             <div className="pointer-events-none absolute bottom-3 left-3 rounded-md bg-black/70 px-2.5 py-1 text-[10px] font-mono text-holo-cyan/80 border border-holo-cyan/20 backdrop-blur-xs">
-              BIO-SCAN ARCHIVE // ID: {creature.id.toUpperCase()}
+              {lang === 'tr' ? 'BİYO-TARAMA ARŞİVİ' : 'BIO-SCAN ARCHIVE'} // ID: {creature.id.toUpperCase()}
             </div>
           </div>
 
@@ -143,8 +130,8 @@ export default function BestiaryModal({ creature, onClose, lang }: Props) {
               <span className="block text-[10px] uppercase tracking-wider text-slate-400">
                 {lang === 'tr' ? 'Tehlike Sınıfı' : 'Threat Level'}
               </span>
-              <span className="mt-1 block font-mono text-xs sm:text-sm font-semibold capitalize text-red-400">
-                {creature.dangerLevel}
+              <span className="mt-1 block font-mono text-xs sm:text-sm font-semibold text-red-400">
+                {dangerConfig.label}
               </span>
             </div>
           </div>
@@ -209,7 +196,7 @@ export default function BestiaryModal({ creature, onClose, lang }: Props) {
                     key={app}
                     className="rounded-md border border-white/10 bg-white/5 px-2.5 py-1 text-xs text-slate-300"
                   >
-                    {app}
+                    {appearanceTitle(app, lang)}
                   </span>
                 ))}
               </div>
@@ -217,12 +204,11 @@ export default function BestiaryModal({ creature, onClose, lang }: Props) {
           )}
 
           {/* Archival Citation */}
-          <div className="pt-2 border-t border-white/5 flex items-center justify-between text-xs text-slate-500">
+          <div className="pt-2 border-t border-white/5 flex items-center justify-between text-xs text-slate-400">
             <span>{lang === 'tr' ? 'Holocron Biyolojik Veritabanı' : 'Holocron Fauna Database'}</span>
             <SourceLink source={creature.source} />
           </div>
         </div>
-      </div>
-    </div>
+    </ModalShell>
   )
 }

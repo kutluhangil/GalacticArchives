@@ -9,17 +9,32 @@
 @theme {
   --font-display: 'Libre Franklin', system-ui, sans-serif;
   --font-hud: 'Barlow Condensed', system-ui, sans-serif;
+  --font-data: 'Barlow Condensed', ui-monospace, SFMono-Regular, Menlo, monospace;
   --font-aurebesh: Aurebesh, 'Barlow Condensed', sans-serif;
 
   --color-space: #030509;
+  --color-space-dark: #070b14;
   --color-panel: #0b0f17;
   --color-star-gold: #ffe81f;
   --color-holo-cyan: #66d9ff;
+  --color-holo-red: #f87171;
   --color-sith-red: #e0312e;
   --color-rebel-orange: #e8632c;
 
   --animate-scan: scan 1.3s ease-out 1;
   --animate-crawl: crawl 22s linear forwards;
+  --animate-fade-in: fade-in 200ms ease-out forwards;
+
+  @keyframes fade-in {
+    from {
+      opacity: 0;
+      transform: translateY(4px);
+    }
+    to {
+      opacity: 1;
+      transform: translateY(0);
+    }
+  }
 
   /* holo scan sweep across the landing wordmark */
   @keyframes scan {
@@ -49,9 +64,7 @@
   }
 }
 
-/* Optional in-universe face. The file is not bundled — drop an OFL-licensed
-   aurebesh.woff2 into public/fonts/ and the <Aurebesh> decoration turns on by
-   itself. Until then the load fails silently and nothing renders. */
+/* Bundled in-universe Aurebesh face for badges and translator/ID preview. */
 @font-face {
   font-family: 'Aurebesh';
   src: url('/fonts/aurebesh.woff2') format('woff2');
@@ -65,12 +78,18 @@ body,
   margin: 0;
   overflow: hidden;
   background: #04060a;
+  color-scheme: dark;
 }
 
 body {
   font-family:
-    'Inter', system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+    'Libre Franklin', system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
   -webkit-font-smoothing: antialiased;
+}
+
+* {
+  scrollbar-width: thin;
+  scrollbar-color: rgba(102, 217, 255, 0.25) transparent;
 }
 
 canvas {
@@ -142,4 +161,22 @@ canvas {
 .ga-waveform-bar {
   transform-origin: center;
   animation: ga-waveform 900ms ease-in-out infinite;
+}
+
+@keyframes holocron-spin {
+  0% {
+    transform: rotateX(10deg) rotateY(0deg);
+  }
+  100% {
+    transform: rotateX(10deg) rotateY(360deg);
+  }
+}
+
+@keyframes sith-spin {
+  0% {
+    transform: rotateX(-14deg) rotateY(0deg);
+  }
+  100% {
+    transform: rotateX(-14deg) rotateY(360deg);
+  }
 }

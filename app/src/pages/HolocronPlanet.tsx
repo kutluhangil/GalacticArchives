@@ -214,8 +214,16 @@ export default function HolocronPlanet() {
               <ul className="space-y-2">
                 {(body.poi ?? []).map((poi) => (
                   <li key={poi.id} className="rounded border border-white/8 bg-panel/60 p-3">
-                    <div className="text-[13px] font-semibold tracking-wide text-holo-cyan">
-                      {L(poi.names, lang)}
+                    <div className="flex flex-wrap items-baseline justify-between gap-2">
+                      <div className="text-[13px] font-semibold tracking-wide text-holo-cyan">
+                        {L(poi.names, lang)}
+                      </div>
+                      <Link
+                        to={`/planet/${body.id}?poi=${encodeURIComponent(poi.id)}`}
+                        className="font-hud text-[10px] uppercase tracking-wider text-slate-400 transition-colors hover:text-holo-cyan"
+                      >
+                        ◈ {lang === 'tr' ? '3B Kürede Gör →' : 'View on Globe →'}
+                      </Link>
                     </div>
                     <p className="mt-1 text-[13px] leading-relaxed text-slate-400">
                       {L(poi.blurb, lang)}
@@ -225,7 +233,7 @@ export default function HolocronPlanet() {
                         href={articleUrl(poi.source)}
                         target="_blank"
                         rel="noreferrer"
-                        className="mt-1.5 inline-block text-[10px] tracking-wide text-slate-600 transition-colors hover:text-holo-cyan"
+                        className="mt-1.5 inline-block text-[10px] tracking-wide text-slate-400 transition-colors hover:text-holo-cyan"
                       >
                         {t('sourceLink', lang)}: {poi.source.replace('wookieepedia:', '')} ↗
                       </a>

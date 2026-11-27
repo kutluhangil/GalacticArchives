@@ -9,6 +9,7 @@ import { useApp } from '../state/app'
 import { useDocumentTitle } from '../hooks/useDocumentTitle'
 import TopBar from '../components/hud/TopBar'
 import TimeBar from '../components/hud/TimeBar'
+import CameraControls from '../components/hud/CameraControls'
 import { useFlyTo } from '../components/useFlyTo'
 import EraDissolve from '../components/EraDissolve'
 import { useEraDissolve } from '../components/useEraDissolve'
@@ -23,6 +24,7 @@ interface Label {
   y: number
   visible: boolean
   minor?: boolean
+  navigable?: boolean
 }
 
 export default function SystemView() {
@@ -82,9 +84,13 @@ export default function SystemView() {
       engine.dispose()
     }
     // dissolve helpers are stable refs; excluding them keeps the rebuild keyed
-    // strictly to body/era/lang
+    // strictly to body/era
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [body, era, lang, dive, renderCompatibility])
+  }, [body, era, dive, renderCompatibility])
+
+  useEffect(() => {
+    engineRef.current?.setLang(lang)
+  }, [lang])
 
   return (
     <div className="relative h-full w-full overflow-hidden bg-space">
@@ -96,37 +102,53 @@ export default function SystemView() {
       <TimeBar />
 
       {body && (
-        <div className="pointer-events-none absolute left-4 top-24 z-10 rounded-lg border border-holo-cyan/15 bg-panel/80 p-4 backdrop-blur-md">
-          <div className="text-[10px] uppercase tracking-[0.3em] text-slate-500">
+        <div className="pointer-events-none absolute left-4 top-20 z-10 rounded-lg border border-holo-cyan/15 bg-panel/80 p-4 backdrop-blur-md sm:top-24">
+          <div className="text-[10px] uppercase tracking-[0.3em] text-slate-400">
             {t('system', lang)}
           </div>
           <div className="font-display text-xl tracking-[0.2em] text-slate-100">
-            {body.system.toUpperCase()}
+            {body.system.toLocaleUpperCase(lang)}
           </div>
           <div className="mt-1 text-[11px] text-slate-400">
             {body.suns?.map((s) => s.name).join(' · ')}
           </div>
-          <div className="mt-2 text-[11px] text-holo-cyan/70">{t('clickPlanetHint', lang)}</div>
+          <div className="mt-2 text-[11px] text-holo-cyan/80">{t('clickPlanetHint', lang)}</div>
         </div>
       )}
 
       {labels.map(
         (label) =>
-          label.visible && (
+          label.visible &&
+          (label.navigable === false ? (
+            <span
+              key={label.id}
+              style={{ left: label.x, top: label.y }}
+              className="pointer-events-none absolute z-10 -translate-x-1/2 rounded border border-white/5 bg-black/40 px-1 py-px text-[9px] tracking-[0.16em] text-slate-400 backdrop-blur-xs"
+            >
+              {label.name.toLocaleUpperCase(lang)}
+            </span>
+          ) : (
             <button
               key={label.id}
               style={{ left: label.x, top: label.y }}
               onClick={() => dive(label.id)}
               className={`absolute z-10 -translate-x-1/2 rounded border backdrop-blur-xs transition-colors hover:border-holo-cyan/50 hover:text-holo-cyan ${
                 label.minor
-                  ? 'border-white/5 bg-black/40 px-1 py-px text-[8.5px] tracking-[0.16em] text-slate-400'
-                  : 'border-white/10 bg-black/50 px-1.5 py-0.5 text-[10px] tracking-[0.2em] text-slate-200'
+                  ? 'border-white/10 bg-black/45 px-1.5 py-0.5 text-[9.5px] tracking-[0.16em] text-slate-300'
+                  : 'border-white/15 bg-black/55 px-2 py-0.5 text-[10px] tracking-[0.2em] text-slate-200'
               }`}
             >
-              {label.name.toUpperCase()}
+              {label.name.toLocaleUpperCase(lang)}
             </button>
-          ),
+          )),
       )}
+
+      <CameraControls
+        lang={lang}
+        onZoomIn={() => engineRef.current?.zoomBy(0.8)}
+        onZoomOut={() => engineRef.current?.zoomBy(1.25)}
+        onReset={() => engineRef.current?.resetView()}
+      />
 
       {body && (
         <button

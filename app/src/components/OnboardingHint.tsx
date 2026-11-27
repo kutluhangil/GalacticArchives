@@ -3,6 +3,7 @@
 // motion's spirit — it never animates aggressively and never reappears.
 
 import { useState } from 'react'
+import { readStorage, writeStorage } from '../lib/storage'
 import { t } from '../lib/ui-strings'
 import { useApp } from '../state/app'
 
@@ -10,11 +11,11 @@ const KEY = 'ga-onboarded'
 
 export default function OnboardingHint() {
   const lang = useApp((s) => s.lang)
-  const [show, setShow] = useState(() => !localStorage.getItem(KEY))
+  const [show, setShow] = useState(() => !readStorage(KEY))
   if (!show) return null
 
   const dismiss = () => {
-    localStorage.setItem(KEY, '1')
+    writeStorage(KEY, '1')
     setShow(false)
   }
 
@@ -25,7 +26,7 @@ export default function OnboardingHint() {
       className="pointer-events-auto absolute right-4 top-24 z-30 w-64 max-w-[calc(100vw-2rem)] rounded-lg border border-holo-cyan/25 bg-panel/95 p-3.5 backdrop-blur-md"
     >
       <div className="mb-2 font-display text-[13px] tracking-[0.2em] text-holo-cyan">
-        {t('onboardTitle', lang).toUpperCase()}
+        {t('onboardTitle', lang).toLocaleUpperCase(lang)}
       </div>
       <p className="text-[11.5px] leading-relaxed text-slate-300">{t('onboardEra', lang)}</p>
       <p className="mt-1.5 text-[11.5px] leading-relaxed text-slate-300">

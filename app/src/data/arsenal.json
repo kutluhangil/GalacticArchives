@@ -31,7 +31,13 @@
       "en": "The DL-44 is regarded as one of the most powerful blaster pistols in the galaxy, delivering damage comparable to a full-sized blaster rifle without sacrificing one-handed agility. Famously modified by Han Solo, who removed the flash suppressor for faster draw speed.",
       "tr": "DL-44, bir tüfekle eşdeğer yıkıcı gücü tek elle kullanılabilen kompakt bir tabancada birleştiren efsanevi bir silahtır. Han Solo tarafından hızlı kılıf çekişi için modifiye edilmiş ve 'İlk ateş eden Solo oldu' deyişini doğurmuştur."
     },
-    "appearances": ["ep4", "ep5", "ep6", "ep7", "solo"],
+    "appearances": [
+      "anh",
+      "esb",
+      "rotj",
+      "tfa",
+      "solo"
+    ],
     "source": "wookieepedia:DL-44_heavy_blaster_pistol"
   },
   {
@@ -66,7 +72,15 @@
       "en": "The iconic standard-issue infantry rifle of the Galactic Empire's stormtroopers. Highly versatile, it features semi-automatic, fully automatic, and stun settings. Its compact frame allows for swift urban and starship corridor clearance.",
       "tr": "Galaktik İmparatorluk'un korkulan Stormtrooper birliklerinin standart piyade tüfeğidir. Katlanabilir dipçiği, çok modlu atış seçeneği ve kompakt gövdesi sayesinde hem açık arazide hem de dar yıldız gemisi koridorlarında kullanılmıştır."
     },
-    "appearances": ["ep4", "ep5", "ep6", "rogue-one", "andor", "rebels", "mandalorian"],
+    "appearances": [
+      "anh",
+      "esb",
+      "rotj",
+      "rogue-one",
+      "andor",
+      "rebels",
+      "mandalorian"
+    ],
     "source": "wookieepedia:E-11_blaster_rifle"
   },
   {
@@ -101,7 +115,12 @@
       "en": "The primary service longarm of the Republic's clone troopers during the Clone Wars. Firing superheated ionizing blue plasma bolts powered by refined Tibanna gas, its bolts could puncture thick droid chassis and armored vehicles with devastating force.",
       "tr": "Klon Savaşları boyunca Galaktik Cumhuriyet'in klon askerlerinin ana uzun namlulu silahıdır. Arıtılmış Tibanna gazıyla ateşlenen iyonlaştırıcı mavi plazması, Ayrılıkçı savaş droidlerinin zırhlarını ve araçlarını kolayca delebiliyordu."
     },
-    "appearances": ["ep2", "ep3", "clone-wars", "bad-batch"],
+    "appearances": [
+      "aotc",
+      "rots",
+      "tcw",
+      "bad-batch"
+    ],
     "source": "wookieepedia:DC-15A_blaster_rifle"
   },
   {
@@ -136,7 +155,14 @@
       "en": "A handcrafted traditional Wookiee weapon combining ancient crossbow aesthetics with magnetic accelerator technology. The bowcaster launches a solid metal quarrel sheathed in explosive plasma energy. Its recoil is so extreme that standard humans cannot fire it without injury.",
       "tr": "Kadim tatar yayı mekaniğini manyetik hızlandırıcı kürelerle birleştiren el yapımı geleneksel bir Wookiee silahıdır. Plazmayla sarılmış metal okları patlayıcı bir darbeyle fırlatır. Geri tepmesi o kadar şiddetlidir ki sıradan bir insanın omzunu kırabilir."
     },
-    "appearances": ["ep3", "ep4", "ep5", "ep6", "ep7", "solo"],
+    "appearances": [
+      "rots",
+      "anh",
+      "esb",
+      "rotj",
+      "tfa",
+      "solo"
+    ],
     "source": "wookieepedia:Bowcaster"
   },
   {
@@ -171,7 +197,9 @@
       "en": "A rare disintegrator rifle wielded by bounty hunter Din Djarin. Banned by Imperial treaties due to its brutal molecular dissolution of living targets, the weapon also features a high-voltage electrified prong bayonet for subduing monsters and beasts.",
       "tr": "Ödül avcısı Din Djarin'in kullandığı nadir parçalayıcı bir tüfektir. Canlı hedefleri moleküler düzeyde tamamen buharlaştırdığı için İmparatorluk antlaşmalarınca yasaklanmıştır. Ucundaki çift çatallı elektroşok ucu dev canavarları dize getirebilir."
     },
-    "appearances": ["mandalorian"],
+    "appearances": [
+      "mandalorian"
+    ],
     "source": "wookieepedia:Amban_phase-pulse_blaster"
   },
   {
@@ -206,7 +234,13 @@
       "en": "The most dreaded grenade in the galaxy. Encased in a metallic sphere, its unstable Baradium core triggers an expanding thermonuclear fusion field that disintegrates all matter inside its blast radius without damaging exterior structures beyond the perimeter.",
       "tr": "Galaksinin en korkulan el bombasıdır. İçindeki kararsız Baradium çekirdeği etkinleştirildiğinde hızla genişleyen bir termonükleer füzyon alanı oluşturarak etki alanı içindeki her şeyi anında atomlarına ayırır."
     },
-    "appearances": ["ep6", "ep1", "clone-wars", "rebels", "andor"],
+    "appearances": [
+      "rotj",
+      "tpm",
+      "tcw",
+      "rebels",
+      "andor"
+    ],
     "source": "wookieepedia:Thermal_detonator"
   },
   {
@@ -241,7 +275,12 @@
       "en": "An ancient, one-of-a-kind black-bladed lightsaber created over a thousand years ago by Tarre Vizsla, the first Mandalorian inducted into the Jedi Order. It became the legendary ancestral symbol of the Mand'alor; whoever claims it in martial combat holds the right to rule all of Mandalore.",
       "tr": "Bin yıldan uzun süre önce Jedi Düzeni'ne katılan ilk Mandalor olan Tarre Vizsla tarafından dövülen tek ve eşsiz siyah bıçaklı ışıltılı kılıçtır. Mand'alor liderliğinin kutsal sembolüdür; onu adil bir düelloda kazanan kişi tüm Mandalore klanlarına hükmetme hakkını elde eder."
     },
-    "appearances": ["clone-wars", "rebels", "mandalorian", "book-of-boba-fett"],
+    "appearances": [
+      "tcw",
+      "rebels",
+      "mandalorian",
+      "bobf"
+    ],
     "source": "wookieepedia:Darksaber"
   },
   {
@@ -276,7 +315,12 @@
       "en": "A rare metallic alloy found almost exclusively on the world of Mandalore and its moon Concordia. Renowned as the toughest alloy in the galaxy, pure Beskar can deflect point-blank blaster bolts and withstand sustained strikes from lightsabers. Its forging secrets are guarded zealously by Mandalorian Armorers.",
       "tr": "Yalnızca Mandalore ve uydusu Concordia'da bulunan olağanüstü dayanıklı nadir bir metaldir. Saf beskar zırhlar, doğrudan blaster ateşini sektirebilir ve bir ışın kılıcının darbesine erimeden dayanabilir. Dövülme sırları yalnızca Mandalor Zırhçıları tarafından bilinir."
     },
-    "appearances": ["mandalorian", "book-of-boba-fett", "clone-wars", "rebels"],
+    "appearances": [
+      "mandalorian",
+      "bobf",
+      "tcw",
+      "rebels"
+    ],
     "source": "wookieepedia:Beskar"
   },
   {
@@ -311,7 +355,11 @@
       "en": "A rare, fibrous mineral with extraordinary energy-absorption properties. When struck by a lightsaber, cortosis creates a violent energy feedback loop that instantly deactivates the lightsaber blade for several minutes, though the material itself is brittle and shatters under blunt kinetic force.",
       "tr": "Olağanüstü enerji emme özelliklerine sahip son derece nadir lifli bir mineraldir. Bir ışın kılıcı cortosis'e çarptığında kılıcın plazma döngüsünü kısa devre yaptırarak bıçağı geçici olarak söndürür; ancak kaba kinetik darbelere karşı kırılgandır."
     },
-    "appearances": ["the-acolyte", "kotor", "thrawn-alliances"],
+    "appearances": [
+      "the-acolyte",
+      "kotor",
+      "thrawn-alliances"
+    ],
     "source": "wookieepedia:Cortosis"
   },
   {
@@ -346,7 +394,10 @@
       "en": "The ultimate instrument of terror created by the Galactic Empire to enforce the Tarkin Doctrine. Spanning 160 kilometers in diameter, its prime weapon—powered by massive harvested kyber crystals—fired an emerald beam capable of shattering entire inhabited planets, demonstrated tragically on Alderaan.",
       "tr": "Tarkin Doktrini'ni galaksiye zorla kabul ettirmek amacıyla İmparatorluk tarafından inşa edilen 160 km çapındaki devasa süper silahtır. Kyber kristalleriyle güçlendirilen yeşil süper lazeri, Alderaan gezegenini saniyeler içinde paramparça ederek galaksiyi dehşete düşürmüştür."
     },
-    "appearances": ["ep4", "rogue-one"],
+    "appearances": [
+      "anh",
+      "rogue-one"
+    ],
     "source": "wookieepedia:DS-1_Orbital_Battle_Station"
   },
   {
@@ -381,7 +432,9 @@
       "en": "Constructed inside the hollowed crust of the ancient Jedi kyber world of Ilum, Starkiller Base drew dark energy from stars until they collapsed. It fired a split phantom-energy beam through hyperspace that eradicated the Hosnian Prime system and the New Republic senate in a single cataclysmic strike.",
       "tr": "Kadim Jedi kyber dünyası Ilum'un çekirdeğine gizlice oyulan Starkiller Üssü, yakındaki yıldızların tüm enerjisini emerek beslenirdi. Hiperuzay yarıklarından fırlattığı ölümcül ışın demetiyle Hosnian Prime ve Yeni Cumhuriyet Senatosu'nu tek atışta haritadan silmiştir."
     },
-    "appearances": ["ep7"],
+    "appearances": [
+      "tfa"
+    ],
     "source": "wookieepedia:Starkiller_Base"
   },
   {
@@ -416,7 +469,9 @@
       "en": "A gargantuan 4.8-kilometer dreadnought commanded by General Grievous during the early Clone Wars. Armed with port and starboard mega-ion pulse cannons, the Malevolence wiped out three Republic task forces without leaving a single survivor before being sabotaged by Anakin Skywalker.",
       "tr": "Klon Savaşları'nın başında General Grievous tarafından komuta edilen 4.8 kilometre uzunluğundaki korkunç dreadnought savaş gemisidir. Yan cephelerindeki ikiz mega-iyon toplarıyla fırlattığı elektromanyetik şok dalgaları, Cumhuriyet kruvazörlerini savunmasız bırakarak filoları tamamen yok etmiştir."
     },
-    "appearances": ["clone-wars"],
+    "appearances": [
+      "tcw"
+    ],
     "source": "wookieepedia:Malevolence"
   }
 ]

@@ -1,11 +1,12 @@
 // Species Dossier Modal — Xenobiology & Sentient Species Codex
 // Comprehensive canon anatomical traits, evolutionary biology, homeworld, and Force sensitivity.
 
-import { useEffect } from 'react'
+import { useEffect, useState } from 'react'
 import { Link } from 'react-router'
 import type { Species } from '../types/lore'
-import { L } from '../lib/lore'
+import { appearanceTitle, L, loadBody } from '../lib/lore'
 import Aurebesh from './Aurebesh'
+import ModalShell from './ModalShell'
 import SourceLink from './SourceLink'
 
 interface Props {
@@ -15,14 +16,24 @@ interface Props {
 }
 
 export default function SpeciesModal({ species, onClose, lang }: Props) {
+  const [validHomeworldId, setValidHomeworldId] = useState<string | null>(null)
+  const homeworldPlanetId = species?.homeworldPlanetId ?? null
+  const hasHomeworld = Boolean(homeworldPlanetId && validHomeworldId === homeworldPlanetId)
+
   useEffect(() => {
-    if (!species) return
-    const onKey = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') onClose()
+    let cancelled = false
+    if (!homeworldPlanetId) return
+    loadBody(homeworldPlanetId)
+      .then(() => {
+        if (!cancelled) setValidHomeworldId(homeworldPlanetId)
+      })
+      .catch(() => {
+        if (!cancelled) setValidHomeworldId(null)
+      })
+    return () => {
+      cancelled = true
     }
-    window.addEventListener('keydown', onKey)
-    return () => window.removeEventListener('keydown', onKey)
-  }, [species, onClose])
+  }, [homeworldPlanetId])
 
   if (!species) return null
 
@@ -46,17 +57,11 @@ export default function SpeciesModal({ species, onClose, lang }: Props) {
   }[species.forceSensitivity]
 
   return (
-    <div
-      role="dialog"
-      aria-modal="true"
-      aria-labelledby="species-modal-title"
-      className="fixed inset-0 z-50 flex items-center justify-center p-3 sm:p-6 bg-black/85 backdrop-blur-md animate-fade-in"
-      onClick={(e) => {
-        if (e.target === e.currentTarget) onClose()
-      }}
-    >
-      <div className="relative flex max-h-[92vh] w-full max-w-4xl flex-col overflow-hidden rounded-2xl border border-holo-cyan/40 bg-panel/95 shadow-[0_0_50px_rgba(0,240,255,0.18)] backdrop-blur-xl">
-        {/* Header */}
+    <ModalShell
+      onClose={onClose}
+      overlayClassName="items-center justify-center p-3 sm:p-6 bg-black/85 backdrop-blur-md animate-fade-in"
+      panelClassName="flex max-h-[92vh] max-w-4xl flex-col overflow-hidden rounded-2xl p-0 shadow-[0_0_50px_rgba(0,240,255,0.18)] backdrop-blur-xl"
+      renderHeader={(_closeBtn, headingId) => (
         <div className="flex items-center justify-between border-b border-white/10 px-5 py-4 bg-black/50">
           <div className="flex items-center gap-3">
             <div className="flex h-10 w-10 items-center justify-center rounded-lg border border-holo-cyan/30 bg-holo-cyan/10 text-xl">
@@ -65,7 +70,7 @@ export default function SpeciesModal({ species, onClose, lang }: Props) {
             <div>
               <div className="flex items-center gap-2">
                 <h2
-                  id="species-modal-title"
+                  id={headingId}
                   className="font-display text-lg sm:text-xl tracking-wide text-slate-100"
                 >
                   {L(species.names, lang)}
@@ -88,9 +93,10 @@ export default function SpeciesModal({ species, onClose, lang }: Props) {
             ✕
           </button>
         </div>
-
-        {/* Modal Scrollable Body */}
-        <div className="overflow-y-auto p-4 sm:p-6 space-y-6">
+      )}
+    >
+      {/* Modal Scrollable Body */}
+      <div className="overflow-y-auto p-4 sm:p-6 space-y-6">
           {/* Hero Row: Portrait + Key Biological Telemetry */}
           <div className="grid gap-6 sm:grid-cols-12 items-start">
             {/* Portrait */}
@@ -117,14 +123,14 @@ export default function SpeciesModal({ species, onClose, lang }: Props) {
             <div className="sm:col-span-7 space-y-3">
               <div className="rounded-xl border border-white/10 bg-black/40 p-4 space-y-3 text-xs">
                 <div>
-                  <span className="font-hud text-[10px] uppercase tracking-wider text-slate-500 block">
+                  <span className="font-hud text-[10px] uppercase tracking-wider text-slate-400 block">
                     {lang === 'tr' ? 'Köken & Anavatan Gezegeni' : 'Origin & Homeworld'}
                   </span>
                   <div className="mt-1 flex items-center justify-between">
                     <span className="font-medium text-slate-200">
                       {L(species.homeworldName, lang)}
                     </span>
-                    {species.homeworldPlanetId && (
+                    {species.homeworldPlanetId && hasHomeworld && (
                       <Link
                         to={`/planet/${species.homeworldPlanetId}`}
                         onClick={onClose}
@@ -138,7 +144,7 @@ export default function SpeciesModal({ species, onClose, lang }: Props) {
 
                 <div className="grid grid-cols-2 gap-3 border-t border-white/8 pt-3">
                   <div>
-                    <span className="font-hud text-[10px] uppercase tracking-wider text-slate-500 block">
+                    <span className="font-hud text-[10px] uppercase tracking-wider text-slate-400 block">
                       {lang === 'tr' ? 'Ana Dil' : 'Native Language'}
                     </span>
                     <span className="mt-0.5 block font-medium text-slate-300">
@@ -146,7 +152,7 @@ export default function SpeciesModal({ species, onClose, lang }: Props) {
                     </span>
                   </div>
                   <div>
-                    <span className="font-hud text-[10px] uppercase tracking-wider text-slate-500 block">
+                    <span className="font-hud text-[10px] uppercase tracking-wider text-slate-400 block">
                       {lang === 'tr' ? 'Ortalama Yaşam' : 'Average Lifespan'}
                     </span>
                     <span className="mt-0.5 block font-medium text-slate-300">
@@ -156,7 +162,7 @@ export default function SpeciesModal({ species, onClose, lang }: Props) {
                 </div>
 
                 <div className="border-t border-white/8 pt-3">
-                  <span className="font-hud text-[10px] uppercase tracking-wider text-slate-500 block">
+                  <span className="font-hud text-[10px] uppercase tracking-wider text-slate-400 block">
                     {lang === 'tr' ? 'Fiziksel / Deri Tonları' : 'Skin & Physical Pigment'}
                   </span>
                   <span className="mt-0.5 block text-slate-300 leading-relaxed">
@@ -178,7 +184,7 @@ export default function SpeciesModal({ species, onClose, lang }: Props) {
 
           {/* Lore & Evolutionary Archive */}
           <div className="rounded-xl border border-white/10 bg-black/40 p-4">
-            <div className="mb-1.5 font-hud text-[10px] uppercase tracking-wider text-slate-500">
+            <div className="mb-1.5 font-hud text-[10px] uppercase tracking-wider text-slate-400">
               {lang === 'tr' ? 'Ksenobiyoloji & Evrimsel Tarihçe' : 'Xenobiology & Evolutionary Lore'}
             </div>
             <p className="text-sm leading-relaxed text-slate-200">
@@ -209,7 +215,7 @@ export default function SpeciesModal({ species, onClose, lang }: Props) {
                     key={app}
                     className="rounded border border-white/10 bg-black/50 px-2 py-0.5 font-hud text-[10px] text-slate-300"
                   >
-                    {app}
+                    {appearanceTitle(app, lang)}
                   </span>
                 ))}
               </div>
@@ -221,7 +227,6 @@ export default function SpeciesModal({ species, onClose, lang }: Props) {
             <SourceLink source={species.source} />
           </div>
         </div>
-      </div>
-    </div>
+    </ModalShell>
   )
 }

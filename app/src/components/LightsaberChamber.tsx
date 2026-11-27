@@ -50,7 +50,7 @@ const forms: FormSpec[] = [
     notableUsers: 'Yoda, Qui-Gon Jinn, Ahsoka Tano',
     desc: {
       en: 'An acrobatic, high-energy style using Force-assisted jumps, spins, and somersaults for rapid offensive strikes.',
-      tr: 'Hızlı taarrruz vuruşları için Güç destekli sıçramalar, dönüşler ve taklalar kullanan akrobatik, yüksek enerjili bir tarz.'
+      tr: 'Hızlı taarruz vuruşları için Güç destekli sıçramalar, dönüşler ve taklalar kullanan akrobatik, yüksek enerjili bir tarz.'
     }
   },
   {
@@ -86,12 +86,12 @@ const forms: FormSpec[] = [
 ]
 
 const bladeColors = [
-  { id: 'blue', label: 'Blue', colorHex: '#0088FF', glow: 'rgba(0, 136, 255, 0.8)' },
-  { id: 'green', label: 'Green', colorHex: '#00FF44', glow: 'rgba(0, 255, 68, 0.8)' },
-  { id: 'red', label: 'Red (Sith Bleeded)', colorHex: '#FF0033', glow: 'rgba(255, 0, 51, 0.8)' },
-  { id: 'purple', label: 'Purple (Mace Windu)', colorHex: '#AA00FF', glow: 'rgba(170, 0, 255, 0.8)' },
-  { id: 'yellow', label: 'Yellow (Temple Guard)', colorHex: '#FFDD00', glow: 'rgba(255, 221, 0, 0.8)' },
-  { id: 'white', label: 'White (Ahsoka Purified)', colorHex: '#FFFFFF', glow: 'rgba(255, 255, 255, 0.9)' }
+  { id: 'blue', label: { en: 'Blue', tr: 'Mavi' }, colorHex: '#0088FF', glow: 'rgba(0, 136, 255, 0.8)' },
+  { id: 'green', label: { en: 'Green', tr: 'Yeşil' }, colorHex: '#00FF44', glow: 'rgba(0, 255, 68, 0.8)' },
+  { id: 'red', label: { en: 'Red (Sith Crimson)', tr: 'Kırmızı (Sith Kanı)' }, colorHex: '#FF0033', glow: 'rgba(255, 0, 51, 0.8)' },
+  { id: 'purple', label: { en: 'Purple (Amethyst)', tr: 'Mor (Ametist)' }, colorHex: '#AA00FF', glow: 'rgba(170, 0, 255, 0.8)' },
+  { id: 'yellow', label: { en: 'Yellow (Temple Guard)', tr: 'Sarı (Tapınak Muhafızı)' }, colorHex: '#FFDD00', glow: 'rgba(255, 221, 0, 0.8)' },
+  { id: 'white', label: { en: 'White (Purified)', tr: 'Beyaz (Arınmış)' }, colorHex: '#FFFFFF', glow: 'rgba(255, 255, 255, 0.9)' },
 ]
 
 export default function LightsaberChamber({ onClose }: { onClose: () => void }) {
@@ -181,16 +181,19 @@ export default function LightsaberChamber({ onClose }: { onClose: () => void }) 
                 <div className="flex gap-2">
                   {bladeColors.map((c) => (
                     <button
+                      type="button"
                       key={c.id}
                       onClick={() => {
                         sfx.playSelect()
                         setBladeColor(c)
                       }}
+                      aria-pressed={bladeColor.id === c.id}
+                      aria-label={c.label[lang]}
                       className={`h-6 w-6 rounded-full border-2 transition-transform ${
                         bladeColor.id === c.id ? 'scale-125 border-white' : 'border-transparent opacity-70'
                       }`}
                       style={{ backgroundColor: c.colorHex }}
-                      title={c.label}
+                      title={c.label[lang]}
                     />
                   ))}
                 </div>

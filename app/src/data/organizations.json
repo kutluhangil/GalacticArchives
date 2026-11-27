@@ -32,20 +32,44 @@
       "tr": "Kişisel bağlılık veya güç şehveti gütmeksizin, barışa, bilgiye ve adalete adanmış Yaşayan Güç'ün aydınlık tarafının hizmetkârları."
     },
     "notableMembers": {
-      "en": ["Yoda", "Mace Windu", "Obi-Wan Kenobi", "Anakin Skywalker", "Ahsoka Tano", "Luke Skywalker", "Qui-Gon Jinn"],
-      "tr": ["Yoda", "Mace Windu", "Obi-Wan Kenobi", "Anakin Skywalker", "Ahsoka Tano", "Luke Skywalker", "Qui-Gon Jinn"]
+      "en": [
+        "Yoda",
+        "Mace Windu",
+        "Obi-Wan Kenobi",
+        "Anakin Skywalker",
+        "Ahsoka Tano",
+        "Luke Skywalker",
+        "Qui-Gon Jinn"
+      ],
+      "tr": [
+        "Yoda",
+        "Mace Windu",
+        "Obi-Wan Kenobi",
+        "Anakin Skywalker",
+        "Ahsoka Tano",
+        "Luke Skywalker",
+        "Qui-Gon Jinn"
+      ]
     },
     "desc": {
       "en": "An ancient monastic peacekeeping organization that served the Galactic Republic for over twenty-five thousand years. Wielding lightsabers and harnessing the light side of the Force, Jedi Knights acted as diplomats, scholars, and guardians until their near-extinction during the Great Jedi Purge (Order 66).",
       "tr": "Galaktik Cumhuriyet'e yirmi beş bin yıldan fazla hizmet etmiş kadim manastır tipi bir barış koruma teşkilatı. Işın kılıçları kuşanan ve Güç'ün aydınlık tarafını kullanan Jedi Şövalyeleri, Büyük Jedi Temizliği (Emir 66) sırasında neredeyse yok olana dek diplomat, bilgin ve muhafız olarak hizmet ettiler."
     },
     "appearances": [
-      "Star Wars: Episode I – IX",
-      "The Clone Wars",
-      "Star Wars Rebels",
-      "Ahsoka",
-      "The Mandalorian",
-      "Tales of the Jedi"
+      "tpm",
+      "aotc",
+      "rots",
+      "anh",
+      "esb",
+      "rotj",
+      "tfa",
+      "tlj",
+      "tros",
+      "tcw",
+      "rebels",
+      "ahsoka",
+      "mandalorian",
+      "tales-of-the-jedi"
     ],
     "source": "wookieepedia:Jedi_Order"
   },
@@ -82,19 +106,41 @@
       "tr": "İkili Kural: 'İki kişi olmalı; ne fazla, ne eksik. Biri gücü temsil edecek, diğeri onu arzulayacak.' Tutku, korku ve karanlık taraf ustalığıyla mutlak galaktik egemenlik."
     },
     "notableMembers": {
-      "en": ["Darth Bane", "Darth Plagueis", "Darth Sidious (Palpatine)", "Darth Maul", "Darth Tyranus (Dooku)", "Darth Vader"],
-      "tr": ["Darth Bane", "Darth Plagueis", "Darth Sidious (Palpatine)", "Darth Maul", "Darth Tyranus (Dooku)", "Darth Vader"]
+      "en": [
+        "Darth Bane",
+        "Darth Plagueis",
+        "Darth Sidious (Palpatine)",
+        "Darth Maul",
+        "Darth Tyranus (Dooku)",
+        "Darth Vader"
+      ],
+      "tr": [
+        "Darth Bane",
+        "Darth Plagueis",
+        "Darth Sidious (Palpatine)",
+        "Darth Maul",
+        "Darth Tyranus (Dooku)",
+        "Darth Vader"
+      ]
     },
     "desc": {
       "en": "The ancient antithesis of the Jedi Order, the Sith pursued unchecked dominion through passion, pain, anger, and the dark side of the Force. Restructured by Darth Bane under the Rule of Two to operate from the shadows, they successfully orchestrated the fall of the Republic and the rise of the Galactic Empire.",
       "tr": "Jedi Düzeni'nin kadim antitezi olan Sith'ler; tutku, acı, öfke ve Güç'ün karanlık tarafı aracılığıyla dizginsiz bir egemenlik peşinde koştular. Darth Bane tarafından gölgelerden hareket etmek üzere İkili Kural ile yeniden yapılandırılan tarikat, Cumhuriyet'in çöküşünü ve Galaktik İmparatorluk'un yükselişini planladı."
     },
     "appearances": [
-      "Star Wars: Episode I – IX",
-      "The Clone Wars",
-      "Star Wars Rebels",
-      "The Acolyte",
-      "Obi-Wan Kenobi"
+      "tpm",
+      "aotc",
+      "rots",
+      "anh",
+      "esb",
+      "rotj",
+      "tfa",
+      "tlj",
+      "tros",
+      "tcw",
+      "rebels",
+      "the-acolyte",
+      "kenobi"
     ],
     "source": "wookieepedia:Sith"
   },
@@ -131,18 +177,34 @@
       "tr": "Resol'nare (Altı İlke): Zırh giymek, dili konuşmak, aileyi savunmak, çocukları savaşçı yetiştirmek, klanı desteklemek ve Mand'alor'un çağrısına uymak."
     },
     "notableMembers": {
-      "en": ["Din Djarin", "Bo-Katan Kryze", "The Armorer", "Paz Vizsla", "Tarre Vizsla", "Jango Fett", "Sabine Wren"],
-      "tr": ["Din Djarin", "Bo-Katan Kryze", "Silah Ustası (The Armorer)", "Paz Vizsla", "Tarre Vizsla", "Jango Fett", "Sabine Wren"]
+      "en": [
+        "Din Djarin",
+        "Bo-Katan Kryze",
+        "The Armorer",
+        "Paz Vizsla",
+        "Tarre Vizsla",
+        "Jango Fett",
+        "Sabine Wren"
+      ],
+      "tr": [
+        "Din Djarin",
+        "Bo-Katan Kryze",
+        "Silah Ustası (The Armorer)",
+        "Paz Vizsla",
+        "Tarre Vizsla",
+        "Jango Fett",
+        "Sabine Wren"
+      ]
     },
     "desc": {
       "en": "A proud creed-bound warrior civilization renowned across the galaxy for their bespoke beskar armor, vambrace wrist arsenals, and jetpacks. Despite devastating catastrophic events like the Great Purge (Night of a Thousand Tears), the clans reunited to reclaim Mandalore and rekindle the Great Forge.",
       "tr": "Özel beskar zırhları, bileklik cephanelikleri ve jetpack'leriyle galaksi çapında ün salmış, ilkelerine bağlı gururlu bir savaşçı medeniyeti. Büyük Temizlik (Bin Gözyaşı Gecesi) gibi yıkımlara rağmen klanlar, Mandalore'u geri almak ve Büyük Ocağı yeniden yakmak için birleşti."
     },
     "appearances": [
-      "The Mandalorian",
-      "The Book of Boba Fett",
-      "The Clone Wars",
-      "Star Wars Rebels"
+      "mandalorian",
+      "bobf",
+      "tcw",
+      "rebels"
     ],
     "source": "wookieepedia:Mandalorian"
   },
@@ -179,18 +241,34 @@
       "tr": "Ödül Avcısı Amentüsü: Asla bir kaçağa yardım etme, asla sözleşmeli lonca üyesini öldürme ve başkasının avını çalma."
     },
     "notableMembers": {
-      "en": ["Boba Fett", "Din Djarin", "Bossk", "IG-11", "Dengar", "Cad Bane", "Fennec Shand"],
-      "tr": ["Boba Fett", "Din Djarin", "Bossk", "IG-11", "Dengar", "Cad Bane", "Fennec Shand"]
+      "en": [
+        "Boba Fett",
+        "Din Djarin",
+        "Bossk",
+        "IG-11",
+        "Dengar",
+        "Cad Bane",
+        "Fennec Shand"
+      ],
+      "tr": [
+        "Boba Fett",
+        "Din Djarin",
+        "Bossk",
+        "IG-11",
+        "Dengar",
+        "Cad Bane",
+        "Fennec Shand"
+      ]
     },
     "desc": {
       "en": "An ancient galaxy-spanning professional organization regulating freelance capture contracts, tracker fobs, and bounty pucks. Maintaining neutrality among factions, the Guild provided licensed enforcers to the Republic, the Empire, and independent planetary governments.",
       "tr": "Serbest sözleşmeleri, takip cihazlarını ve ödül disklerini düzenleyen kadim, galaksi çapında profesyonel bir lonca. Taraflar arasında tarafsız kalan Lonca, Cumhuriyet'e, İmparatorluk'a ve bağımsız hükümetlere lisanslı infazcılar temin etti."
     },
     "appearances": [
-      "The Mandalorian",
-      "Star Wars: Episode V The Empire Strikes Back",
-      "The Clone Wars",
-      "The Book of Boba Fett"
+      "mandalorian",
+      "esb",
+      "tcw",
+      "bobf"
     ],
     "source": "wookieepedia:Bounty_Hunters'_Guild"
   },
@@ -227,18 +305,26 @@
       "tr": "Medeni ve Dış Halka uzayı genelinde sansanna ve glitterstim baharatının çıkarılması, sevkiyatı ve dağıtımında mutlak tekel."
     },
     "notableMembers": {
-      "en": ["Lom Pyke", "Marg Krim", "Fife"],
-      "tr": ["Lom Pyke", "Marg Krim", "Fife"]
+      "en": [
+        "Lom Pyke",
+        "Marg Krim",
+        "Fife"
+      ],
+      "tr": [
+        "Lom Pyke",
+        "Marg Krim",
+        "Fife"
+      ]
     },
     "desc": {
       "en": "One of the most ruthless criminal enterprises in the galaxy, the Pykes ruled the spice production of Kessel with enslaved subterranean miners. During the Clone Wars, they allied with Maul's Shadow Collective and later clashed violently with Boba Fett on Tatooine.",
       "tr": "Galaksinin en acımasız suç örgütlerinden biri olan Pyke'lar, Kessel'deki baharat üretimini köleleştirilmiş madencilerle yönettiler. Klon Savaşları sırasında Maul'un Gölge Kolektifi ile ittifak kurdular ve daha sonra Tatooine'de Boba Fett ile kanlı bir savaşa tutuştular."
     },
     "appearances": [
-      "The Clone Wars",
-      "Solo: A Star Wars Story",
-      "The Book of Boba Fett",
-      "The Bad Batch"
+      "tcw",
+      "solo",
+      "bobf",
+      "bad-batch"
     ],
     "source": "wookieepedia:Pyke_Syndicate"
   },
@@ -274,18 +360,28 @@
       "tr": "Zenginlik biriktirmek, koaksiyum çalmak ve nihayetinde sendikalar ile Sith Lordları arasında savaş başlatmak için rafine yeraltı aristokrasisi kisvesi altında operasyon yürütmek."
     },
     "notableMembers": {
-      "en": ["Maul", "Dryden Vos", "Qi'ra", "Margo"],
-      "tr": ["Maul", "Dryden Vos", "Qi'ra", "Margo"]
+      "en": [
+        "Maul",
+        "Dryden Vos",
+        "Qi'ra",
+        "Margo"
+      ],
+      "tr": [
+        "Maul",
+        "Dryden Vos",
+        "Qi'ra",
+        "Margo"
+      ]
     },
     "desc": {
       "en": "Founded by the rogue Sith Lord Maul following the Clone Wars, Crimson Dawn was a terrifying criminal syndicate known for operating through charismatic public figureheads while ruthlessly extorting worlds for coaxium and black market wealth.",
       "tr": "Klon Savaşları'nın ardından kaçak Sith Lordu Maul tarafından kurulan Crimson Dawn; karizmatik kukla liderler aracılığıyla hareket eden, dünyaları koaksiyum ve karaborsa zenginlikleri için acımasızca haraca bağlayan korkutucu bir suç sendikasıydı."
     },
     "appearances": [
-      "Solo: A Star Wars Story",
-      "Star Wars: The Clone Wars",
-      "Star Wars: War of the Bounty Hunters",
-      "Star Wars Outlaws"
+      "solo",
+      "tcw",
+      "war-of-the-bounty-hunters",
+      "outlaws"
     ],
     "source": "wookieepedia:Crimson_Dawn"
   },
@@ -322,17 +418,25 @@
       "tr": "Yüksek İmparatorluk politikacılarını manipüle etmek ve nakliye yollarını ele geçirmek için finansal şantaj, Falleen feromonları ve paralı askerler kullanmak."
     },
     "notableMembers": {
-      "en": ["Prince Xizor", "Ziton Moj", "Xomit Grun"],
-      "tr": ["Prens Xizor", "Ziton Moj", "Xomit Grun"]
+      "en": [
+        "Prince Xizor",
+        "Ziton Moj",
+        "Xomit Grun"
+      ],
+      "tr": [
+        "Prens Xizor",
+        "Ziton Moj",
+        "Xomit Grun"
+      ]
     },
     "desc": {
       "en": "Dominated by the cold-blooded reptilian Falleen aristocracy, Black Sun was an ancient syndicate with reach extending into the highest political circles of Coruscant. Operating legitimate transport shipping conglomerates to mask widespread illicit arms smuggling and slave trafficking.",
       "tr": "Soğukkanlı sürüngen Falleen aristokrasisinin hakim olduğu Black Sun, Coruscant'ın en yüksek siyasi çevrelerine kadar uzanan kadim bir sendikaydı. Yasadışı silah kaçakçılığı ve köle ticaretini maskelemek için yasal nakliye holdingleri işletiyordu."
     },
     "appearances": [
-      "The Clone Wars",
-      "Shadows of the Empire",
-      "Star Wars Outlaws"
+      "tcw",
+      "shadows-of-the-empire",
+      "outlaws"
     ],
     "source": "wookieepedia:Black_Sun"
   },
@@ -369,19 +473,30 @@
       "tr": "Emir 66'dan sağ kurtulan Jedi'ları avlamak, Biçici Projesi için Güce duyarlı bebekleri kaçırmak ve İsyan hareketlerini ezmek."
     },
     "notableMembers": {
-      "en": ["The Grand Inquisitor", "Second Sister (Trilla Suduri)", "Third Sister (Reva Sevander)", "Fifth Brother", "Seventh Sister"],
-      "tr": ["Büyük Engizitör", "İkinci Kızkardeş (Trilla Suduri)", "Üçüncü Kızkardeş (Reva Sevander)", "Beşinci Kardeş", "Yedinci Kızkardeş"]
+      "en": [
+        "The Grand Inquisitor",
+        "Second Sister (Trilla Suduri)",
+        "Third Sister (Reva Sevander)",
+        "Fifth Brother",
+        "Seventh Sister"
+      ],
+      "tr": [
+        "Büyük Engizitör",
+        "İkinci Kızkardeş (Trilla Suduri)",
+        "Üçüncü Kızkardeş (Reva Sevander)",
+        "Beşinci Kardeş",
+        "Yedinci Kızkardeş"
+      ]
     },
     "desc": {
       "en": "A lethal military wing of former Jedi Knights fallen or tortured into the dark side, commanded by the Grand Inquisitor under Darth Vader's fist. Equipped with double-bladed spinning lightsabers and TIE Advanced v1 starfighters, they stalked the galaxy eradicating Force survivors.",
       "tr": "Darth Vader'ın yumruğu altında Büyük Engizitör tarafından komuta edilen, karanlık tarafa düşmüş veya işkenceyle boyun eğdirilmiş eski Jedi'lardan oluşan ölümcül bir askeri kanat. Çift taraflı dönen ışın kılıçları ve TIE Advanced v1 avcılarıyla galakside Güç taşıyıcılarını avladılar."
     },
     "appearances": [
-      "Star Wars Rebels",
-      "Obi-Wan Kenobi",
-      "Star Wars Jedi: Fallen Order",
-      "Star Wars Jedi: Survivor",
-      "Tales of the Empire"
+      "rebels",
+      "kenobi",
+      "jedi-fallen-order",
+      "tales-of-the-empire"
     ],
     "source": "wookieepedia:Inquisitorius"
   },
@@ -418,17 +533,29 @@
       "tr": "Borç köleliği, gladyatör gösterileri, baharat ticareti ve hiperuzay gümrük haracı yoluyla Hutt Uzayı'nı yöneten kadim aile klanları (kajidic'ler)."
     },
     "notableMembers": {
-      "en": ["Jabba the Hutt", "Gorga the Hutt", "Gardulla the Hutt", "Rotta the Huttlet"],
-      "tr": ["Jabba the Hutt", "Gorga the Hutt", "Gardulla the Hutt", "Rotta the Huttlet"]
+      "en": [
+        "Jabba the Hutt",
+        "Gorga the Hutt",
+        "Gardulla the Hutt",
+        "Rotta the Huttlet"
+      ],
+      "tr": [
+        "Jabba the Hutt",
+        "Gorga the Hutt",
+        "Gardulla the Hutt",
+        "Rotta the Huttlet"
+      ]
     },
     "desc": {
       "en": "A ruthless oligarchic syndicate of gargantuan gastropod crime lords governing Hutt Space for millennia. Even Supreme Chancellor Palpatine and the Galactic Empire trod carefully around the Hutts, securing military transit treaties rather than provoking their limitless mercenary armies.",
       "tr": "Hutt Uzayı'nı binlerce yıldır yöneten devasa karındanbacaklı suç lordlarından oluşan acımasız oligarşik bir sendika. Yüce Şansölye Palpatine ve Galaktik İmparatorluk dahi Hutt'lara karşı temkinli yaklaşmış, sınırsız paralı asker ordularını kışkırtmak yerine transit anlaşmaları yapmıştır."
     },
     "appearances": [
-      "Star Wars: Episode I, IV, VI",
-      "The Clone Wars",
-      "The Book of Boba Fett"
+      "tpm",
+      "anh",
+      "rotj",
+      "tcw",
+      "bobf"
     ],
     "source": "wookieepedia:Hutt_Clan"
   },
@@ -464,17 +591,35 @@
       "tr": "Karanlık taraf içgüdüsünün kızıl plazma kılıcı olan 'Ren'e tapınmak; ahlaki vicdan veya dogma olmaksızın hayatı yakıp kül etmek."
     },
     "notableMembers": {
-      "en": ["Kylo Ren", "Ren (Founder)", "Vicrul", "Cardo", "Trudgen", "Kuruk", "Ushar", "Ap'lek"],
-      "tr": ["Kylo Ren", "Ren (Kurucu)", "Vicrul", "Cardo", "Trudgen", "Kuruk", "Ushar", "Ap'lek"]
+      "en": [
+        "Kylo Ren",
+        "Ren (Founder)",
+        "Vicrul",
+        "Cardo",
+        "Trudgen",
+        "Kuruk",
+        "Ushar",
+        "Ap'lek"
+      ],
+      "tr": [
+        "Kylo Ren",
+        "Ren (Kurucu)",
+        "Vicrul",
+        "Cardo",
+        "Trudgen",
+        "Kuruk",
+        "Ushar",
+        "Ap'lek"
+      ]
     },
     "desc": {
       "en": "An elusive enclave of mask-wearing, dark-side attuned warriors who roamed the Unknown Regions before swearing allegiance to Kylo Ren and Supreme Leader Snoke. Wielding brutal kinetic weapons and crude Force abilities, they served as the personal vanguard of the Supreme Leader.",
       "tr": "Kylo Ren ve Yüce Lider Snoke'a bağlılık yemini etmeden önce Bilinmeyen Bölgeler'de dolaşan, maskeli ve karanlık tarafla uyumlu savaşçılardan oluşan gizemli bir tarikat. Vahşi kinetik silahlar ve ham Güç yetenekleri kullanarak Yüce Lider'in kişisel öncü muhafızları olarak hizmet ettiler."
     },
     "appearances": [
-      "Star Wars: Episode VII The Force Awakens",
-      "Star Wars: Episode IX The Rise of Skywalker",
-      "The Rise of Kylo Ren (Comic)"
+      "tfa",
+      "tros",
+      "rise-of-kylo-ren"
     ],
     "source": "wookieepedia:Knights_of_Ren"
   }

@@ -229,6 +229,7 @@ export class GalaxyEngine extends EngineBase {
   private cometStart = 6
   private cometFrom = new THREE.Vector3()
   private cometTo = new THREE.Vector3()
+  private downPos: { x: number; y: number } | null = null
 
   constructor(canvas: HTMLCanvasElement, cb: GalaxyCallbacks) {
     super(canvas, cb)
@@ -255,8 +256,16 @@ export class GalaxyEngine extends EngineBase {
     this.buildComet()
     this.stampBaseOpacity()
     this.canvas.addEventListener('pointerdown', this.onPointerDown)
+    this.canvas.addEventListener('pointerup', this.onPointerUp)
     this.canvas.addEventListener('pointermove', this.onPointerMove)
     this.start()
+  }
+
+  override resetView() {
+    this.diving = false
+    this.diskFade = 1
+    this.applyDiskFade()
+    super.resetView(new THREE.Vector3(0, 26, 31), new THREE.Vector3(0, 0, 1.5))
   }
 
   /** re-tint nodes when the era changes (no rebuild) */
@@ -850,6 +859,15 @@ export class GalaxyEngine extends EngineBase {
 
   private onPointerDown = (e: PointerEvent) => {
     if (e.button !== 0) return
+    this.downPos = { x: e.clientX, y: e.clientY }
+  }
+
+  private onPointerUp = (e: PointerEvent) => {
+    if (e.button !== 0 || !this.downPos) return
+    const dx = e.clientX - this.downPos.x
+    const dy = e.clientY - this.downPos.y
+    this.downPos = null
+    if (dx * dx + dy * dy > 36) return
     this.setPointer(e)
     const hit = this.raycaster.intersectObjects(this.hitTargets, false)
     const id = hit[0]?.object.userData.bodyId as string | undefined
@@ -923,6 +941,7 @@ export class GalaxyEngine extends EngineBase {
 
   dispose() {
     this.canvas.removeEventListener('pointerdown', this.onPointerDown)
+    this.canvas.removeEventListener('pointerup', this.onPointerUp)
     this.canvas.removeEventListener('pointermove', this.onPointerMove)
     this.disposeGroup(this.laneGroup)
     this.disposeGroup(this.courseGroup)

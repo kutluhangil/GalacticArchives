@@ -229,7 +229,7 @@
     "population",
     "government"
    ],
-   "note": "Gas giant page: Endor (planet). Diameter not stated in canon infobox (0 = unknown placeholder)."
+   "note": "Gas giant page: Endor (planet). Diameter not stated in canon infobox."
   },
   "endor-moon": {
    "source": "wookieepedia:Endor",
@@ -744,7 +744,7 @@
     "population",
     "government"
    ],
-   "note": "Gas giant; diameter not stated in canon infobox (0 = unknown placeholder). Moon count 26 per canon sources."
+   "note": "Gas giant; diameter not stated in canon infobox. Moon count 26 per canon sources."
   },
   "yavin-4": {
    "source": "wookieepedia:Yavin 4",

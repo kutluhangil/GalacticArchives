@@ -26,7 +26,7 @@ function routeFor(node: ArchiveNode): string | null {
     case 'event':
       return `/timeline#event-${node.recordId}`
     case 'story':
-      return `/stories/${node.recordId}`
+      return null
   }
 }
 

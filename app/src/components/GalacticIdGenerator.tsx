@@ -4,6 +4,7 @@
 import { useState, useCallback } from 'react'
 import { useApp } from '../state/app'
 import { sfx } from '../lib/audio'
+import Aurebesh from './Aurebesh'
 import ModalShell from './ModalShell'
 import { useLater } from '../hooks/useLater'
 
@@ -115,23 +116,8 @@ const NAME_PARTS = {
 
 const HOMEWORLDS = [
   'Tatooine', 'Coruscant', 'Mandalore', 'Naboo', 'Corellia', 'Ryloth', 'Kashyyyk',
-  'Dathomir', 'Shili', 'Togruta Prime', 'Mon Cala', 'Alderaan', 'Lothal', 'Nar Shaddaa',
+  'Dathomir', 'Shili', 'Felucia', 'Mon Cala', 'Alderaan', 'Lothal', 'Nar Shaddaa',
 ]
-
-const AUREBESH_MAP: Record<string, string> = {
-  a: 'ﬡ', b: 'ﬢ', c: 'ﬣ', d: 'ﬤ', e: 'ﬥ', f: 'ﬦ', g: 'ﬧ', h: 'ﬨ',
-  i: '﬩', j: 'שׁ', k: 'שׂ', l: 'שּׁ', m: 'שּׂ', n: 'שׁ', o: 'שׂ', p: 'שּׁ',
-  q: 'שּׂ', r: 'אַ', s: 'אָ', t: 'א', u: 'ב', v: 'ג', w: 'ד', x: 'ה',
-  y: 'ו', z: 'ז',
-}
-
-function toAurebesh(text: string): string {
-  return text
-    .toLowerCase()
-    .split('')
-    .map((c) => AUREBESH_MAP[c] ?? c)
-    .join('')
-}
 
 function rnd<T>(arr: T[]): T {
   return arr[Math.floor(Math.random() * arr.length)]
@@ -166,7 +152,8 @@ function generateId(archetype: Archetype, lang: LangKey): GeneratedId {
 }
 
 // Draw the Holo-ID card to canvas and download it
-function downloadCard(card: GeneratedId, lang: LangKey) {
+async function downloadCard(card: GeneratedId, lang: LangKey) {
+  await document.fonts?.load?.('14px "Aurebesh"').catch(() => {})
   const canvas = document.createElement('canvas')
   canvas.width = 560
   canvas.height = 320
@@ -215,7 +202,7 @@ function downloadCard(card: GeneratedId, lang: LangKey) {
   // Title
   ctx.fillStyle = card.archetype.color
   ctx.font = '14px monospace'
-  ctx.fillText(card.title.toUpperCase(), 28, 130)
+  ctx.fillText(card.title.toLocaleUpperCase(lang), 28, 130)
 
   // Divider line
   ctx.strokeStyle = card.archetype.color + '55'
@@ -250,9 +237,9 @@ function downloadCard(card: GeneratedId, lang: LangKey) {
   ctx.save()
   ctx.translate(canvas.width - 95, 85)
   ctx.rotate(Math.PI / 2)
-  ctx.fillStyle = card.archetype.color + '55'
-  ctx.font = '11px monospace'
-  ctx.fillText(toAurebesh(card.name), -100, 0)
+  ctx.fillStyle = card.archetype.color + '88'
+  ctx.font = '13px "Aurebesh", monospace'
+  ctx.fillText(card.name, -100, 0)
   ctx.restore()
 
   // Download
@@ -353,7 +340,7 @@ export default function GalacticIdGenerator({ onClose }: { onClose: () => void }
             {/* Card header */}
             <div className="flex items-start justify-between">
               <div>
-                <div className="font-hud text-[10px] uppercase tracking-[0.3em] text-slate-500">
+                <div className="font-hud text-[10px] uppercase tracking-[0.3em] text-slate-400">
                   {lang === 'tr' ? 'Galaktik Arşivler — Holo-Kimlik' : 'Galactic Archives — Holo-ID'}
                 </div>
                 <h3 className="mt-1 font-display text-2xl tracking-wider text-slate-100">
@@ -379,7 +366,7 @@ export default function GalacticIdGenerator({ onClose }: { onClose: () => void }
                 { key: lang === 'tr' ? 'Nitelik' : 'Trait', val: generatedId.trait },
               ].map((f) => (
                 <div key={f.key}>
-                  <div className="font-hud text-[9px] uppercase tracking-wider text-slate-500">{f.key}</div>
+                  <div className="font-hud text-[9px] uppercase tracking-wider text-slate-400">{f.key}</div>
                   <div className="mt-0.5 font-hud text-[11px] text-slate-200">{f.val}</div>
                 </div>
               ))}
@@ -387,24 +374,27 @@ export default function GalacticIdGenerator({ onClose }: { onClose: () => void }
 
             {/* Aurebesh strip */}
             <div className="mt-4 overflow-hidden rounded border border-white/10 bg-black/40 px-3 py-2">
-              <div className="font-hud text-[9px] uppercase tracking-[0.3em] text-slate-600 mb-1">
+              <div className="font-hud text-[9px] uppercase tracking-[0.3em] text-slate-400 mb-1">
                 Aurebesh
               </div>
-              <div className="font-mono text-[13px] tracking-wider" style={{ color: generatedId.archetype.color + 'AA' }}>
-                {toAurebesh(generatedId.name)}
-              </div>
+              <Aurebesh
+                text={generatedId.name}
+                className="text-[14px] tracking-[0.2em] text-holo-cyan/80"
+              />
             </div>
 
             {/* Action buttons */}
             <div className="mt-4 flex gap-2">
               <button
+                type="button"
                 onClick={copy}
                 className="flex-1 rounded border border-white/20 bg-white/5 py-1.5 font-hud text-[10px] uppercase tracking-wider text-slate-300 hover:bg-white/10 transition-all"
               >
                 {copied ? (lang === 'tr' ? '✓ Kopyalandı!' : '✓ Copied!') : (lang === 'tr' ? '📋 Kopyala' : '📋 Copy')}
               </button>
               <button
-                onClick={() => downloadCard(generatedId, lang)}
+                type="button"
+                onClick={() => void downloadCard(generatedId, lang)}
                 className="flex-1 rounded border py-1.5 font-hud text-[10px] uppercase tracking-wider transition-all hover:opacity-80"
                 style={{
                   borderColor: generatedId.archetype.color + '80',

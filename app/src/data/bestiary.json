@@ -47,10 +47,10 @@
       "tr": "Dathomir'in sislerle kaplı bataklıklarına özgü olan rancor'lar, orantısız uzun kollar ve elde taşınan blasterları saptıracak kadar sert deriye sahip devasa avcılardır. Galakside savaş canavarı ve yeraltı infazcısı olarak yakalansalar da şaşırtıcı bir sosyal zekaya sahiptirler."
     },
     "appearances": [
-      "Star Wars: Episode VI Return of the Jedi",
-      "The Bad Batch",
-      "The Book of Boba Fett",
-      "The Clone Wars"
+      "rotj",
+      "bad-batch",
+      "bobf",
+      "tcw"
     ],
     "source": "wookieepedia:Rancor"
   },
@@ -102,9 +102,9 @@
       "tr": "Tatooine'in zirve avcısı olan büyük krayt ejderhası, çöl kumunda su gibi yüzer, koca bantha sürülerini yutar ve hatta uykudaki sarlacc'ları çukurlarından söküp atar. Midelerinde öğütülen taşlar, galaksi genelinde ışın kılıcı kristalleri için arzulanan ışıltılı incilere dönüşür."
     },
     "appearances": [
-      "The Mandalorian",
-      "Star Wars: Episode IV A New Hope (Skeleton)",
-      "Star Wars: Knights of the Old Republic"
+      "mandalorian",
+      "anh",
+      "kotor"
     ],
     "source": "wookieepedia:Krayt_dragon"
   },
@@ -155,9 +155,9 @@
       "tr": "Purrgil'ler, uçucu Clouzon-36 gazını metabolize ederek hiperuzaya sıçrayabilen devasa uzay balinalarıdır. Antik kaşifler, kadim purrgil sürülerinin çizdiği göksel göç yollarını gözlemleyerek hiperuzay motoru teknolojisinin sırrını keşfetmişlerdir."
     },
     "appearances": [
-      "Star Wars Rebels",
-      "The Mandalorian",
-      "Ahsoka"
+      "rebels",
+      "mandalorian",
+      "ahsoka"
     ],
     "source": "wookieepedia:Purrgil"
   },
@@ -209,9 +209,9 @@
       "tr": "Vakumda sürüklenebilen sporlar olarak hayata başlayan sarlacc, gezegen kabuğunun derinliklerine gömülür. Gagası ve kıvrılan dokunaçları kurbanları içeri çekerek, yüzyıllar boyunca acı verici bir yarı-canlılık durumunda tutarak yavaşça besinlerini emer."
     },
     "appearances": [
-      "Star Wars: Episode VI Return of the Jedi",
-      "The Book of Boba Fett",
-      "The Clone Wars"
+      "rotj",
+      "bobf",
+      "tcw"
     ],
     "source": "wookieepedia:Sarlacc"
   },
@@ -263,7 +263,7 @@
       "tr": "Lothal sakinlerince uzun süre efsanevi veya soyu tükenmiş sanılan Loth-kurtları, Yaşayan Güç ile derinden uyumlu, devasa ve son derece zeki sürü avcılarıdır. Lothal'ın doğal ruhunun koruyucuları olarak gezegen mesafelerinde anında yer değiştirme yeteneğine sahiptirler."
     },
     "appearances": [
-      "Star Wars Rebels"
+      "rebels"
     ],
     "source": "wookieepedia:Loth-wolf"
   },
@@ -314,8 +314,8 @@
       "tr": "Açık uzayın dondurucu vakumunda hayatta kalabilen silikon bazlı devler olan exogorth'lar, asteroitlerin ve gezegen enkaz halkalarının içine yuvalanırlar. Yiyecek bol olduğu sürece büyümeye devam ederler ve en büyük örnekleri yüzlerce metreye ulaşıp taşıma gemilerini bütün halinde yutabilir."
     },
     "appearances": [
-      "Star Wars: Episode V The Empire Strikes Back",
-      "Star Wars: Squadrons"
+      "esb",
+      "squadrons"
     ],
     "source": "wookieepedia:Exogorth"
   },
@@ -367,8 +367,8 @@
       "tr": "Vendaxa'nın aşırı rekabetçi ekosistemlerinden gelen acklay'ler, kemik kıran orak pençeler ve tırtıklı iğne dişlerle donatılmış altı bacaklı zırhlı dehşetlerdir. Vahşilikleri nedeniyle Petranaki gladyatör arenalarında büyük rağbet görürler."
     },
     "appearances": [
-      "Star Wars: Episode II Attack of the Clones",
-      "The Clone Wars"
+      "aotc",
+      "tcw"
     ],
     "source": "wookieepedia:Acklay"
   },
@@ -420,8 +420,8 @@
       "tr": "Ylesia'ya özgü olan reek'ler normalde barışçıl otlayıcılardır. Gladyatör oyunları için yakalandıklarında, bakıcılar onları aç bırakıp etle besler; bu da altın-kahverengi derilerini öfkeli kızıla çevirir ve onları durdurulamaz bir hücum çılgınlığına iter."
     },
     "appearances": [
-      "Star Wars: Episode II Attack of the Clones",
-      "The Clone Wars"
+      "aotc",
+      "tcw"
     ],
     "source": "wookieepedia:Reek"
   },
@@ -473,9 +473,9 @@
       "tr": "Cholganna'nın mantar kabuklu ormanlarında dolaşan nexu'lar, iğne keskinliğinde dişlerle kaplı geniş ağızlara sahip çevik yırtıcı kedigillerdir. İkincil göz çiftleri kızılötesi termal izleri tespit ederek zifiri orman karanlığında sıcakkanlı avları sinsice izlemelerini sağlar."
     },
     "appearances": [
-      "Star Wars: Episode II Attack of the Clones",
-      "The Clone Wars",
-      "The Bad Batch"
+      "aotc",
+      "tcw",
+      "bad-batch"
     ],
     "source": "wookieepedia:Nexu"
   },
@@ -527,7 +527,7 @@
       "tr": "Varactyl'ler, Utapau'nun obruklarına özgü muhteşem kuş-sürüngen otoburlardır. Kuş benzeri tüyleri ve sürüngen pullarını birleştiren özel çok parmaklı ayakları, dikey uçurumlarda baş döndürücü hızla dikey olarak koşmalarını sağlar."
     },
     "appearances": [
-      "Star Wars: Episode III Revenge of the Sith"
+      "rots"
     ],
     "source": "wookieepedia:Varactyl"
   },
@@ -579,10 +579,10 @@
       "tr": "Tatooine'in ikonik yük hayvanları olan bantha'lar, spiral boynuzları ve kalın, tüylü kürkleriyle tanınan devasa dört ayaklılardır. Kişisel bineklerine aile üyesi gibi davranan Tusken Akıncıları tarafından saygı gören bantha'lar, çölün zorlu koşullarında hayatta kalmanın merkezindedir."
     },
     "appearances": [
-      "Star Wars: Episode IV A New Hope",
-      "Star Wars: Episode VI Return of the Jedi",
-      "The Book of Boba Fett",
-      "The Mandalorian"
+      "anh",
+      "rotj",
+      "bobf",
+      "mandalorian"
     ],
     "source": "wookieepedia:Bantha"
   },
@@ -634,8 +634,8 @@
       "tr": "Sıfırın altındaki buz gezegeni Hoth'a özgü olan tauntaun'lar, dondurucu kar fırtınalarına dayanabilen kalın beyaz kürk ve yağ rezervlerine sahip iki ayaklı sürüngen-memelilerdir. Echo Üssü personeli tarafından evcilleştirilerek, aşırı soğukta speeder'lar donduğunda güvenilir binekler olarak hizmet ettiler."
     },
     "appearances": [
-      "Star Wars: Episode V The Empire Strikes Back",
-      "Forces of Destiny"
+      "esb",
+      "forces-of-destiny"
     ],
     "source": "wookieepedia:Tauntaun"
   }

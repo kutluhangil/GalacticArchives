@@ -47,7 +47,7 @@ function Toggle({
           />
         </span>
       </button>
-      <p className="mt-1.5 text-[10px] leading-snug text-slate-600">{hint}</p>
+      <p className="mt-1.5 text-[10px] leading-snug text-slate-400">{hint}</p>
     </div>
   )
 }
@@ -84,7 +84,7 @@ export default function SettingsMenu() {
 
       {open && (
         <div className="absolute right-0 top-7 z-30 w-52 rounded-lg border border-holo-cyan/20 bg-panel/95 p-3 backdrop-blur-md">
-          <div className="mb-1.5 font-hud text-[10px] uppercase tracking-[0.25em] text-slate-500">
+          <div className="mb-1.5 font-hud text-[10px] uppercase tracking-[0.25em] text-slate-400">
             {t('quality', lang)}
           </div>
           <div className="flex gap-1">
@@ -102,7 +102,7 @@ export default function SettingsMenu() {
               </button>
             ))}
           </div>
-          <p className="mt-2 text-[10px] leading-snug text-slate-600">{t('qualityHint', lang)}</p>
+          <p className="mt-2 text-[10px] leading-snug text-slate-400">{t('qualityHint', lang)}</p>
 
           <Toggle
             label={t('legends', lang)}

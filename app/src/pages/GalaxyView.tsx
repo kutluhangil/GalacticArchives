@@ -14,6 +14,7 @@ import LanePanel from '../components/hud/LanePanel'
 import OnboardingHint from '../components/OnboardingHint'
 import { useFlyTo } from '../components/useFlyTo'
 import FactionOverlay from '../components/hud/FactionOverlay'
+import CameraControls from '../components/hud/CameraControls'
 import HoloNetTicker from '../components/HoloNetTicker'
 import { useRovingFocus } from '../hooks/useRovingFocus'
 import WebGLUnavailable from '../components/WebGLUnavailable'
@@ -88,6 +89,8 @@ export default function GalaxyView() {
   const canvasRef = useRef<HTMLCanvasElement>(null)
   const engineRef = useRef<GalaxyEngine | null>(null)
   const [planets, setPlanets] = useState<CelestialBody[]>([])
+  const [loadError, setLoadError] = useState(false)
+  const [legendOpen, setLegendOpen] = useState(false)
   const [labels, setLabels] = useState<NodeLabel[]>([])
   const [hoverRegion, setHoverRegion] = useState<RegionId | null>(null)
   const [fps, setFps] = useState(0)
@@ -125,12 +128,12 @@ export default function GalaxyView() {
   }, [selectLane])
 
   useEffect(() => {
-    loadAllPlanets().then(setPlanets)
+    loadAllPlanets().then(setPlanets).catch(() => setLoadError(true))
   }, [])
 
   const [battles, setBattles] = useState<Battle[]>([])
   useEffect(() => {
-    void loadBattles().then(setBattles)
+    void loadBattles().then(setBattles).catch(() => {})
   }, [])
 
   // the era's battles keyed by the world drawn on the map: a battle fought on
@@ -182,6 +185,7 @@ export default function GalaxyView() {
         onLaneSelect: (routeId: string) => selectLaneRef.current(routeId),
         onLabelPositions: setLabels,
         onRegionHover: setHoverRegion,
+        onContextLost: () => setRenderCompatibility({ supported: false, reason: 'context-creation-failed' }),
       })
       engine.init(nodes, useApp.getState().era)
       engine.setLanes(LANES)
@@ -316,7 +320,7 @@ export default function GalaxyView() {
                   : 'text-slate-300/85 hover:text-holo-cyan'
               }`}
             >
-              {label.name.toUpperCase()}
+              {label.name.toLocaleUpperCase(lang)}
               {label.destroyed && ' ⌀'}
               {battleAt.has(label.id) && (
                 <span className="ml-1 text-sith-red" title={L(battleAt.get(label.id)!.names, lang)}>
@@ -327,16 +331,70 @@ export default function GalaxyView() {
           ),
       )}
 
+      <CameraControls
+        lang={lang}
+        className="left-4 bottom-12 hidden sm:flex"
+        onZoomIn={() => engineRef.current?.zoomBy(0.8)}
+        onZoomOut={() => engineRef.current?.zoomBy(1.25)}
+        onReset={() => engineRef.current?.resetView()}
+      />
+
+      {/* Collapsible Map Legend */}
+      <div className="pointer-events-auto absolute bottom-12 left-4 z-20 sm:left-16">
+        <button
+          type="button"
+          onClick={() => setLegendOpen((v) => !v)}
+          aria-expanded={legendOpen}
+          className="rounded border border-white/10 bg-panel/85 px-2 py-1 font-hud text-[10px] uppercase tracking-[0.2em] text-slate-300 backdrop-blur-md transition-colors hover:border-holo-cyan/40 hover:text-holo-cyan"
+        >
+          ⓘ {lang === 'tr' ? 'Harita Lejantı' : 'Legend'}
+        </button>
+        {legendOpen && (
+          <div className="mt-1.5 w-56 rounded-lg border border-holo-cyan/20 bg-panel/95 p-2.5 text-[11px] text-slate-300 shadow-xl backdrop-blur-md">
+            <div className="space-y-1.5">
+              <div className="flex items-center gap-2">
+                <span className="h-2.5 w-2.5 rounded-full bg-holo-cyan" />
+                <span>{lang === 'tr' ? 'Cumhuriyet / Direniş / Yeni Cumh.' : 'Republic / Rebel / New Rep.'}</span>
+              </div>
+              <div className="flex items-center gap-2">
+                <span className="h-2.5 w-2.5 rounded-full bg-sith-red" />
+                <span>{lang === 'tr' ? 'İmparatorluk / Ayrılıkçı / İlk Düzen' : 'Empire / CIS / First Order'}</span>
+              </div>
+              <div className="flex items-center gap-2">
+                <span className="font-mono text-red-400">⌀</span>
+                <span>{lang === 'tr' ? 'Çağda yok edilmiş gezegen' : 'Destroyed in selected era'}</span>
+              </div>
+              <div className="flex items-center gap-2">
+                <span className="text-sith-red">⚔</span>
+                <span>{lang === 'tr' ? 'Çağdaki önemli savaş alanı' : 'Major battle site in era'}</span>
+              </div>
+              <div className="flex items-center gap-2">
+                <span className="h-2 w-4 rounded-xs bg-holo-cyan/70" />
+                <span>{lang === 'tr' ? 'Hiperuzay rotaları (tıklanabilir)' : 'Hyperlanes (clickable)'}</span>
+              </div>
+            </div>
+          </div>
+        )}
+      </div>
+
       <HoloNetTicker era={era} lang={lang} onGo={dive} />
 
-      <div className="pointer-events-none absolute bottom-4 left-4 z-10 text-[10px] tracking-wider text-slate-600">
+      <div className="pointer-events-none hidden absolute bottom-4 left-4 z-10 text-[10px] tracking-wider text-slate-400 sm:block">
         {t('clickSystemHint', lang)} · {Math.round(fps)} fps
       </div>
 
-      {!planets.length && (
+      {!planets.length && !loadError && (
         <div className="absolute inset-0 z-30 flex items-center justify-center bg-space">
           <div className="animate-pulse text-[13px] tracking-[0.3em] text-holo-cyan">
             {t('loading', lang)}
+          </div>
+        </div>
+      )}
+      {loadError && (
+        <div className="absolute inset-0 z-30 flex items-center justify-center bg-space p-6">
+          <div className="max-w-sm rounded-lg border border-sith-red/40 bg-panel/95 p-5 text-center">
+            <h2 className="font-display text-sm tracking-[0.2em] text-slate-100">{t('errorTitle', lang)}</h2>
+            <p className="mt-2 text-[12px] text-slate-400">{t('errorBody', lang)}</p>
           </div>
         </div>
       )}

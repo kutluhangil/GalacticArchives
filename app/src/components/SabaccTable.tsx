@@ -4,6 +4,7 @@
 import { useState } from 'react'
 import { useApp } from '../state/app'
 import { sfx } from '../lib/audio'
+import { readStorage, writeStorage } from '../lib/storage'
 import {
   applyMove,
   compareHands,
@@ -56,6 +57,35 @@ function CardFace({ card, hidden, onPick, label }: { card: Card; hidden?: boolea
   return <div className={`${cls} ${hidden ? 'border-white/10' : 'border-white/20'}`}>{body}</div>
 }
 
+const SABACC_STORAGE_KEY = 'ga-sabacc-record'
+
+interface SabaccRecord {
+  win: number
+  loss: number
+  tie: number
+  streak: number
+  bestStreak: number
+}
+
+function loadSabaccRecord(): SabaccRecord {
+  try {
+    const raw = readStorage(SABACC_STORAGE_KEY)
+    if (raw) {
+      const parsed = JSON.parse(raw) as Partial<SabaccRecord>
+      return {
+        win: Number(parsed.win) || 0,
+        loss: Number(parsed.loss) || 0,
+        tie: Number(parsed.tie) || 0,
+        streak: Number(parsed.streak) || 0,
+        bestStreak: Number(parsed.bestStreak) || 0,
+      }
+    }
+  } catch {
+    /* ignore corrupt record */
+  }
+  return { win: 0, loss: 0, tie: 0, streak: 0, bestStreak: 0 }
+}
+
 export default function SabaccTable({ onClose }: { onClose: () => void }) {
   const lang = useApp((s) => s.lang)
   const tr = lang === 'tr'
@@ -64,7 +94,7 @@ export default function SabaccTable({ onClose }: { onClose: () => void }) {
   const [roll, setRoll] = useState<SpikeRoll | null>(null)
   const [log, setLog] = useState<string>(tr ? 'Krupiye droid kartları dağıttı.' : 'The dealer droid deals the cards.')
   const [outcome, setOutcome] = useState<number | null>(null)
-  const [record, setRecord] = useState({ win: 0, loss: 0, tie: 0 })
+  const [record, setRecord] = useState<SabaccRecord>(() => loadSabaccRecord())
 
   const play = (move: Move) => {
     sfx.playSelect()
@@ -89,9 +119,18 @@ export default function SabaccTable({ onClose }: { onClose: () => void }) {
     if (t.round >= ROUNDS) {
       const result = compareHands(t.player, t.droid)
       setOutcome(result)
-      setRecord((r) =>
-        result > 0 ? { ...r, win: r.win + 1 } : result < 0 ? { ...r, loss: r.loss + 1 } : { ...r, tie: r.tie + 1 },
-      )
+      setRecord((r) => {
+        const nextStreak = result > 0 ? r.streak + 1 : result < 0 ? 0 : r.streak
+        const next: SabaccRecord = {
+          win: result > 0 ? r.win + 1 : r.win,
+          loss: result < 0 ? r.loss + 1 : r.loss,
+          tie: result === 0 ? r.tie + 1 : r.tie,
+          streak: nextStreak,
+          bestStreak: Math.max(r.bestStreak, nextStreak),
+        }
+        writeStorage(SABACC_STORAGE_KEY, JSON.stringify(next))
+        return next
+      })
       if (result > 0) sfx.playHyperspace()
       setLog(`${droidSays}${shiftSays}`)
       setTable(t)
@@ -123,7 +162,7 @@ export default function SabaccTable({ onClose }: { onClose: () => void }) {
             : 'Goal: keep your hand total closest to zero. Three rounds; after each the spike dice roll, and doubles redeal every hand. Two sylops (0) make Pure Sabacc.'}
         </p>
 
-        <div className="flex items-center justify-between text-[11px] tracking-widest text-slate-400">
+        <div className="flex flex-wrap items-center justify-between gap-2 text-[11px] tracking-widest text-slate-400 tabular-nums">
           <span>
             {tr ? 'TUR' : 'ROUND'} {Math.min(table.round, ROUNDS)} / {ROUNDS}
           </span>
@@ -132,11 +171,12 @@ export default function SabaccTable({ onClose }: { onClose: () => void }) {
           </span>
           <span className="text-holo-cyan">
             {tr ? 'G/M/B' : 'W/L/T'}: {record.win}/{record.loss}/{record.tie}
+            {record.bestStreak > 0 && ` · 🔥${record.streak}/${record.bestStreak}`}
           </span>
         </div>
 
         <section aria-label={tr ? 'Droid eli' : 'Droid hand'}>
-          <div className="mb-1.5 flex justify-between text-[10px] uppercase tracking-widest text-slate-500">
+          <div className="mb-1.5 flex justify-between text-[10px] uppercase tracking-widest text-slate-400">
             <span>🤖 {tr ? 'Krupiye droid' : 'Dealer droid'}</span>
             {done && <span className="text-slate-300">{handLabel(table.droid, lang)}</span>}
           </div>
@@ -148,7 +188,7 @@ export default function SabaccTable({ onClose }: { onClose: () => void }) {
         </section>
 
         <section aria-label={tr ? 'Senin elin' : 'Your hand'}>
-          <div className="mb-1.5 flex justify-between text-[10px] uppercase tracking-widest text-slate-500">
+          <div className="mb-1.5 flex justify-between text-[10px] uppercase tracking-widest text-slate-400">
             <span>🧑‍🚀 {tr ? 'Senin elin' : 'Your hand'}</span>
             <span className="text-slate-200">{handLabel(table.player, lang)}</span>
           </div>

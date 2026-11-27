@@ -28,10 +28,6 @@ jobs:
         working-directory: app
         run: npm ci
 
-      - name: Build frontend bundle
-        working-directory: app
-        run: npm run build
-
       - name: Build and Sign Desktop Application
         uses: tauri-apps/tauri-action@v0
         env:
@@ -43,6 +39,6 @@ jobs:
           APPLE_TEAM_ID: ${{ secrets.APPLE_TEAM_ID }}
         with:
           projectPath: app
-          tagName: ${{ github.ref_name }}
-          releaseName: 'Galactic Archives ${{ github.ref_name }}'
+          tagName: v__VERSION__
+          releaseName: 'Galactic Archives v__VERSION__'
           releaseBody: 'See CHANGELOG.md for details.'

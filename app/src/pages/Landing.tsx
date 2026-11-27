@@ -93,7 +93,7 @@ function WorldCard({ body, lang }: { body: CelestialBody; lang: 'en' | 'tr' }) {
       />
       <div className="flex items-baseline justify-between gap-2 bg-panel/90 px-3 py-2">
         <span className="font-display text-[13px] tracking-[0.18em] text-slate-100">
-          {L(body.names, lang).toUpperCase()}
+          {L(body.names, lang).toLocaleUpperCase(lang)}
         </span>
         <span className="font-hud text-[11px] tracking-[0.2em] text-holo-cyan/70">
           {body.coordinates ?? '—'}
@@ -176,33 +176,68 @@ function OpeningCrawl({ lang, onDone }: { lang: 'en' | 'tr'; onDone: () => void 
   )
 }
 
+const INTRO_SEEN_KEY = 'ga-intro-seen'
+
+function hasSeenIntro(): boolean {
+  try {
+    return typeof window !== 'undefined' && window.sessionStorage.getItem(INTRO_SEEN_KEY) === '1'
+  } catch {
+    return false
+  }
+}
+
+function markIntroSeen() {
+  try {
+    window.sessionStorage.setItem(INTRO_SEEN_KEY, '1')
+  } catch {
+    /* private mode / blocked sessionStorage */
+  }
+}
+
 export default function Landing() {
   const lang = useApp((s) => s.lang)
   const setLang = useApp((s) => s.setLang)
-  const [featured, setFeatured] = useState<CelestialBody[]>([])
+  const [featured, setFeatured] = useState<CelestialBody[] | null>(null)
+  const [featuredError, setFeaturedError] = useState(false)
   const reduced =
     typeof window !== 'undefined' &&
     window.matchMedia('(prefers-reduced-motion: reduce)').matches
   // 'crawl': film intro playing · 'wordmark': scan reveal · 'settled': done
   const [phase, setPhase] = useState<'crawl' | 'wordmark' | 'settled'>(
-    reduced ? 'settled' : 'crawl',
+    reduced || hasSeenIntro() ? 'settled' : 'crawl',
   )
 
   useEffect(() => {
-    loadAllPlanets().then((all) =>
-      setFeatured(FEATURED.map((id) => all.find((p) => p.id === id)).filter(Boolean) as CelestialBody[]),
-    )
+    let cancelled = false
+    loadAllPlanets()
+      .then((all) => {
+        if (cancelled) return
+        setFeatured(
+          FEATURED.map((id) => all.find((p) => p.id === id)).filter(Boolean) as CelestialBody[],
+        )
+      })
+      .catch(() => {
+        if (!cancelled) setFeaturedError(true)
+      })
+    return () => {
+      cancelled = true
+    }
   }, [])
 
   // Warm the galaxy route (and its ~160 kB three.js chunk) during the idle
   // landing crawl, so entering the atlas is instant instead of a cold download.
   useEffect(() => {
     const warm = () => void import('./GalaxyView')
-    const ric = (window as unknown as { requestIdleCallback?: (cb: () => void) => number })
-      .requestIdleCallback
-    const id = ric ? ric(warm) : window.setTimeout(warm, 1200)
+    const win = window as unknown as {
+      requestIdleCallback?: (cb: () => void) => number
+      cancelIdleCallback?: (id: number) => void
+    }
+    const id = win.requestIdleCallback
+      ? win.requestIdleCallback(warm)
+      : window.setTimeout(warm, 1200)
     return () => {
-      if (!ric) window.clearTimeout(id as number)
+      if (win.requestIdleCallback) win.cancelIdleCallback?.(id)
+      else window.clearTimeout(id)
     }
   }, [])
 
@@ -212,6 +247,11 @@ export default function Landing() {
     const id = window.setTimeout(() => setPhase('settled'), 1500)
     return () => window.clearTimeout(id)
   }, [phase])
+
+  const finishCrawl = () => {
+    markIntroSeen()
+    setPhase('wordmark')
+  }
 
   return (
     <div className="h-full w-full overflow-y-auto overflow-x-hidden bg-space">
@@ -230,12 +270,24 @@ export default function Landing() {
           }}
         />
 
-        <button
-          onClick={() => setLang(lang === 'tr' ? 'en' : 'tr')}
-          className="absolute right-6 top-6 z-20 rounded border border-white/10 bg-black/30 px-2 py-1 font-hud text-[12px] font-semibold tracking-wider text-slate-300 transition-colors hover:text-holo-cyan"
-        >
-          {lang === 'tr' ? 'EN' : 'TR'}
-        </button>
+        <div className="absolute right-6 top-6 z-50 flex items-center gap-2">
+          {phase === 'settled' && !reduced && (
+            <button
+              type="button"
+              onClick={() => setPhase('crawl')}
+              className="rounded border border-white/10 bg-black/30 px-2.5 py-1 font-hud text-[11px] tracking-wider text-slate-400 transition-colors hover:border-holo-cyan/40 hover:text-holo-cyan"
+            >
+              ↺ {lang === 'tr' ? 'Girişi Tekrar Oynat' : 'Replay Intro'}
+            </button>
+          )}
+          <button
+            type="button"
+            onClick={() => setLang(lang === 'tr' ? 'en' : 'tr')}
+            className="rounded border border-white/10 bg-black/30 px-2 py-1 font-hud text-[12px] font-semibold tracking-wider text-slate-300 transition-colors hover:text-holo-cyan"
+          >
+            {lang === 'tr' ? 'EN' : 'TR'}
+          </button>
+        </div>
 
         <div className="relative z-10 flex flex-col items-center text-center">
           <div
@@ -263,21 +315,29 @@ export default function Landing() {
             <p className="mt-4 font-hud text-[13px] uppercase tracking-[0.42em] text-slate-400">
               {t('tagline', lang)}
             </p>
+            <p className="mt-2 font-hud text-[11px] tracking-[0.26em] text-holo-cyan/75">
+              {lang === 'tr'
+                ? '88 GÖK CİSMİ · 23 HİPERUZAY ROTASI · 15 MUHAREBE'
+                : '88 CELESTIAL BODIES · 23 HYPERSPACE LANES · 15 BATTLES'}
+            </p>
           </div>
 
           <div
+            aria-hidden={phase !== 'settled'}
             className={`mt-10 flex flex-col gap-3 transition-opacity duration-700 sm:flex-row ${
-              phase === 'settled' ? 'opacity-100' : 'opacity-0'
+              phase === 'settled' ? 'opacity-100' : 'pointer-events-none opacity-0'
             }`}
           >
             <Link
               to="/galaxy"
+              tabIndex={phase === 'settled' ? undefined : -1}
               className="rounded border border-star-gold/60 bg-star-gold/10 px-6 py-2.5 font-hud text-[14px] tracking-[0.28em] text-star-gold transition-colors hover:bg-star-gold/20 focus-visible:outline-solid focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-star-gold"
             >
               {t('exploreCta', lang)}
             </Link>
             <Link
               to="/holocron"
+              tabIndex={phase === 'settled' ? undefined : -1}
               className="rounded border border-holo-cyan/40 bg-holo-cyan/5 px-6 py-2.5 font-hud text-[14px] tracking-[0.28em] text-holo-cyan transition-colors hover:bg-holo-cyan/15 focus-visible:outline-solid focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-holo-cyan"
             >
               {t('holocronCta', lang)}
@@ -286,8 +346,9 @@ export default function Landing() {
         </div>
 
         <div
+          aria-hidden={phase !== 'settled'}
           className={`absolute bottom-8 font-hud text-[11px] uppercase tracking-[0.4em] text-slate-400 transition-opacity duration-700 ${
-            phase === 'settled' ? 'opacity-100' : 'opacity-0'
+            phase === 'settled' ? 'opacity-100' : 'pointer-events-none opacity-0'
           }`}
         >
           {t('scrollHint', lang)} ↓
@@ -295,18 +356,34 @@ export default function Landing() {
       </section>
 
       {phase === 'crawl' && (
-        <OpeningCrawl lang={lang} onDone={() => setPhase('wordmark')} />
+        <OpeningCrawl lang={lang} onDone={finishCrawl} />
       )}
 
       <section className="mx-auto w-full max-w-5xl px-6 pb-20">
         <h2 className="mb-5 font-hud text-[12px] uppercase tracking-[0.4em] text-slate-400">
           {t('featuredWorlds', lang)}
         </h2>
-        <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
-          {featured.map((body) => (
-            <WorldCard key={body.id} body={body} lang={lang} />
-          ))}
-        </div>
+        {featuredError ? (
+          <p className="rounded-lg border border-red-400/20 bg-red-950/20 px-4 py-3 font-hud text-xs text-red-300">
+            {lang === 'tr' ? 'Öne çıkan dünyalar yüklenemedi.' : 'Failed to load featured worlds.'}
+          </p>
+        ) : featured === null ? (
+          <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
+            {FEATURED.map((id) => (
+              <div
+                key={id}
+                aria-hidden
+                className="aspect-2/1 w-full animate-pulse rounded-lg border border-white/10 bg-white/5"
+              />
+            ))}
+          </div>
+        ) : (
+          <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
+            {featured.map((body) => (
+              <WorldCard key={body.id} body={body} lang={lang} />
+            ))}
+          </div>
+        )}
         <p className="mt-14 max-w-2xl font-hud text-[11px] leading-relaxed text-slate-400">
           {t('disclaimer', lang)}
         </p>

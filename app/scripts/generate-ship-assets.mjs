@@ -3,11 +3,14 @@
 // consistent framing/scale, and high-fidelity 800x450 WebP output.
 
 import fs from 'fs'
+import os from 'os'
 import path from 'path'
+import { fileURLToPath } from 'url'
 import sharp from 'sharp'
 
-const RAW_DIR = '/tmp/starship_raw'
-const OUT_DIR = '/Volumes/ProjectClaude/GalacticArchives/app/public/ships'
+const __dirname = path.dirname(fileURLToPath(import.meta.url))
+const RAW_DIR = path.join(os.tmpdir(), 'starship_raw')
+const OUT_DIR = path.resolve(__dirname, '..', 'public', 'ships')
 
 const SHIPS = [
   { id: 'millennium-falcon', file: 'millennium-falcon.png', scale: 0.86 },
@@ -16,7 +19,7 @@ const SHIPS = [
   { id: 'slave-i', file: 'slave-i.png', scale: 0.78 },
   { id: 'venator-star-destroyer', file: 'venator-star-destroyer.png', scale: 0.88 },
   { id: 'razor-crest', file: 'razor-crest.png', fileKeyed: null, scale: 0.84 },
-  { id: 'executor-star-dreadnought', file: null, fileKeyed: '/tmp/executor_keyed.png', scale: 0.92 },
+  { id: 'executor-star-dreadnought', file: null, fileKeyed: path.join(os.tmpdir(), 'executor_keyed.png'), scale: 0.92 },
   { id: 'ghost-vcx-100', file: 'ghost-vcx-100.png', scale: 0.84 },
   { id: 'tantive-iv', file: 'tantive-iv.png', scale: 0.90 },
   { id: 'tie-interceptor', file: 'tie-interceptor.png', scale: 0.82 }

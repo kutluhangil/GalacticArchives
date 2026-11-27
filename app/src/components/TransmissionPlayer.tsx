@@ -10,13 +10,23 @@ export default function TransmissionPlayer({ onClose }: { onClose: () => void })
   const lang = useApp((s) => s.lang)
   const [transmissions, setTransmissions] = useState<Transmission[]>([])
   const [active, setActive] = useState<Transmission | null>(null)
+  const [loadError, setLoadError] = useState(false)
   const [playing, setPlaying] = useState<boolean>(false)
 
   useEffect(() => {
-    loadTransmissions().then((data) => {
-      setTransmissions(data)
-      if (data.length > 0) setActive(data[0])
-    })
+    let cancelled = false
+    loadTransmissions()
+      .then((data) => {
+        if (cancelled) return
+        setTransmissions(data)
+        if (data.length > 0) setActive(data[0])
+      })
+      .catch(() => {
+        if (!cancelled) setLoadError(true)
+      })
+    return () => {
+      cancelled = true
+    }
   }, [])
 
   const togglePlay = () => {
@@ -30,6 +40,12 @@ export default function TransmissionPlayer({ onClose }: { onClose: () => void })
       onClose={onClose}
       panelClassName="max-w-2xl"
     >
+
+        {loadError && (
+          <p className="mt-3 rounded border border-red-400/20 bg-red-950/20 px-3 py-2 text-xs text-red-300">
+            {lang === 'tr' ? 'Telsiz kayıtları yüklenemedi.' : 'Could not load archival transmissions.'}
+          </p>
+        )}
 
         <div className="mt-4 grid gap-4 sm:grid-cols-12">
           {/* Transmission List */}
@@ -65,7 +81,7 @@ export default function TransmissionPlayer({ onClose }: { onClose: () => void })
                     </h3>
                     <div className="font-hud text-xs text-star-gold">{L(active.speaker, lang)}</div>
                     <div
-                      className="mt-0.5 text-[10px] text-slate-500"
+                      className="mt-0.5 text-[10px] text-slate-400"
                       title={
                         lang === 'tr'
                           ? 'Kaynak makale bu kayda bir frekans ya da kanal vermiyor; bu satır ortamı arşivin kendi sözleriyle tarif eder.'
@@ -73,7 +89,7 @@ export default function TransmissionPlayer({ onClose }: { onClose: () => void })
                       }
                     >
                       {active.channelLabel}
-                      <span className="text-slate-600">
+                      <span className="text-slate-400">
                         {' · '}
                         {lang === 'tr' ? 'arşiv etiketi' : 'archive label'}
                       </span>
@@ -81,10 +97,13 @@ export default function TransmissionPlayer({ onClose }: { onClose: () => void })
                   </div>
 
                   <button
+                    type="button"
                     onClick={togglePlay}
                     className="rounded border border-holo-cyan/50 bg-holo-cyan/15 px-3 py-1 font-hud text-xs text-holo-cyan hover:bg-holo-cyan/25"
                   >
-                    {playing ? '⏸ PAUSE' : '▶ PLAY'}
+                    {playing
+                      ? (lang === 'tr' ? '⏸ DURAKLAT' : '⏸ PAUSE')
+                      : (lang === 'tr' ? '▶ OYNAT' : '▶ PLAY')}
                   </button>
                 </div>
 
@@ -111,7 +130,7 @@ export default function TransmissionPlayer({ onClose }: { onClose: () => void })
                 <div className="mt-2 flex flex-wrap items-center justify-between gap-2">
                   <span
                     className={`font-hud text-[9px] uppercase tracking-wider ${
-                      active.verbatim ? 'text-slate-500' : 'text-star-gold/80'
+                      active.verbatim ? 'text-slate-400' : 'text-star-gold/80'
                     }`}
                     title={
                       active.verbatim

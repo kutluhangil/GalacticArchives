@@ -1,10 +1,10 @@
 [package]
 name = "app"
-version = "0.1.0"
-description = "A Tauri App"
-authors = ["you"]
-license = ""
-repository = ""
+version = "1.1.0"
+description = "Interactive 3D atlas of the Star Wars galaxy"
+authors = ["kutluhangil"]
+license = "MIT"
+repository = "https://github.com/kutluhangil/GalacticArchives"
 edition = "2021"
 rust-version = "1.77.2"
 

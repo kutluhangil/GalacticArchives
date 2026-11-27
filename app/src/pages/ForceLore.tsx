@@ -103,31 +103,48 @@ function HolocronCube({ active, lang }: { active: boolean; lang: LangKey }) {
   )
 }
 
-// 3D Sith pyramid
+// 3D Sith pyramid — four triangular sloped faces tilted inward toward a shared apex
+const PYRAMID_FACE_ROTATIONS = [0, 90, 180, 270]
+
 function SithPyramid({ active, lang }: { active: boolean; lang: LangKey }) {
   return (
     <div className="flex flex-col items-center gap-3">
       <div
         className="relative h-20 w-20"
-        style={{ perspective: '300px' }}
+        style={{ perspective: '320px' }}
         title={lang === 'tr' ? 'Sith Holocron Piramidi' : 'Sith Holocron Pyramid'}
       >
         <div
-          className="h-full w-full"
+          className="relative h-full w-full"
           style={{
             transformStyle: 'preserve-3d',
             animation: active ? 'sith-spin 6s linear infinite reverse' : 'none',
           }}
         >
-          {/* CSS pyramid via clip-path faces */}
-          <svg viewBox="0 0 80 80" className="absolute inset-0 h-full w-full" style={{ filter: 'drop-shadow(0 0 8px rgba(239,68,68,0.7))' }}>
-            <polygon points="40,5 10,68 70,68" fill="rgba(239,68,68,0.15)" stroke="rgba(239,68,68,0.7)" strokeWidth="1.5" />
-            <polygon points="40,5 10,68 40,55" fill="rgba(239,68,68,0.08)" stroke="rgba(239,68,68,0.4)" strokeWidth="1" />
-            <polygon points="40,5 70,68 40,55" fill="rgba(239,68,68,0.12)" stroke="rgba(239,68,68,0.5)" strokeWidth="1" />
-            <polygon points="10,68 70,68 40,55" fill="rgba(239,68,68,0.06)" stroke="rgba(239,68,68,0.3)" strokeWidth="0.8" />
-            {/* Inner glow center */}
-            <circle cx="40" cy="50" r="3" fill="rgba(239,68,68,0.6)" />
-          </svg>
+          {PYRAMID_FACE_ROTATIONS.map((deg, idx) => (
+            <div
+              key={deg}
+              className="absolute left-2 top-2 h-16 w-16"
+              style={{
+                transformOrigin: '50% 100%',
+                transform: `rotateY(${deg}deg) translateZ(32px) rotateX(30deg)`,
+                clipPath: 'polygon(50% 0%, 0% 100%, 100% 100%)',
+                background:
+                  idx % 2 === 0
+                    ? 'linear-gradient(180deg, rgba(248,113,113,0.45), rgba(153,27,27,0.18))'
+                    : 'linear-gradient(180deg, rgba(239,68,68,0.35), rgba(127,29,29,0.14))',
+                boxShadow: 'inset 0 0 12px rgba(239,68,68,0.6)',
+              }}
+            />
+          ))}
+          <div
+            className="absolute left-2 top-2 h-16 w-16 border border-red-500/50 bg-red-900/20"
+            style={{ transform: 'translateY(32px) rotateX(90deg)' }}
+          />
+          <div
+            aria-hidden
+            className="absolute left-1/2 top-1/2 h-3 w-3 -translate-x-1/2 -translate-y-1/2 rotate-45 bg-red-400/80 shadow-[0_0_12px_rgba(239,68,68,0.9)]"
+          />
         </div>
       </div>
       <span className="font-hud text-[9px] uppercase tracking-[0.3em] text-red-400">
@@ -316,7 +333,7 @@ export default function ForceLore() {
                   title: { en: 'Darth Plagueis\'s Secret', tr: 'Darth Plagueis\'in Sırrı' },
                   desc: {
                     en: 'Darth Plagueis the Wise discovered how to use the Force to influence midi-chlorians to create life — and prevent death. He was so powerful he even cheated death... until he taught his apprentice Palpatine everything he knew, who killed him in his sleep.',
-                    tr: 'Bilge Darth Plagueis, yaşam yaratmak ve ölümü önlemek için midi-kloriyenleri etkilemek üzere Gücü nasıl kullanacağını keşfetti. O kadar güçlüydü ki ölümü bile aldattı... ta ki çırağı Palpatine\'e bildiği her şeyi öğretene kadar; Palpatine onu uyurken öldürdü.',
+                    tr: 'Bilge Darth Plagueis, yaşam yaratmak ve ölümü önlemek için midi-kloryenleri etkilemek üzere Gücü nasıl kullanacağını keşfetti. O kadar güçlüydü ki ölümü bile aldattı... ta ki çırağı Palpatine\'e bildiği her şeyi öğretene kadar; Palpatine onu uyurken öldürdü.',
                   },
                   color: '#A855F7',
                 },
@@ -354,7 +371,7 @@ export default function ForceLore() {
                           : a === 'light'
                           ? 'bg-holo-cyan/20 text-holo-cyan'
                           : 'bg-white/10 text-slate-200'
-                        : 'text-slate-500 hover:text-slate-300'
+                        : 'text-slate-400 hover:text-slate-200'
                     }`}
                   >
                     {a === 'all' ? (lang === 'tr' ? 'Hepsi' : 'All') :
@@ -378,7 +395,7 @@ export default function ForceLore() {
                     className={`rounded px-2.5 py-1 font-hud text-[10px] uppercase tracking-wider transition-all ${
                       tierFilter === tier
                         ? 'bg-star-gold/20 text-star-gold'
-                        : 'text-slate-500 hover:text-slate-300'
+                        : 'text-slate-400 hover:text-slate-200'
                     }`}
                   >
                     {tier === 'all' ? (lang === 'tr' ? 'Hepsi' : 'All') : TIER_LABEL[tier as Tier][lang]}
@@ -454,7 +471,7 @@ export default function ForceLore() {
                           {power.desc[lang]}
                         </p>
                         <div className="mt-3">
-                          <div className="font-hud text-[9px] uppercase tracking-wider text-slate-500 mb-1">
+                          <div className="font-hud text-[9px] uppercase tracking-wider text-slate-400 mb-1">
                             {lang === 'tr' ? 'Ünlü Kullanıcılar' : 'Notable Users'}
                           </div>
                           <div className="flex flex-wrap gap-1">
@@ -477,7 +494,7 @@ export default function ForceLore() {
             </div>
 
             {filteredPowers.length === 0 && (
-              <p className="py-12 text-center font-hud text-[12px] text-slate-500">
+              <p className="py-12 text-center font-hud text-[12px] text-slate-400">
                 {lang === 'tr' ? 'Bu filtre için güç bulunamadı.' : 'No powers match this filter.'}
               </p>
             )}

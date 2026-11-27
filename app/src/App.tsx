@@ -1,5 +1,5 @@
 import { Suspense, useEffect } from 'react'
-import { Outlet } from 'react-router'
+import { Outlet, useLocation } from 'react-router'
 import ErrorBoundary from './components/ErrorBoundary'
 import TransitionVeil from './components/TransitionVeil'
 import TourPlayerHost from './components/TourPlayerHost'
@@ -26,6 +26,7 @@ function RouteFallback() {
 export default function App() {
   const lang = useApp((s) => s.lang)
   const quality = useApp((s) => s.quality)
+  const location = useLocation()
 
   // keep the document language in sync for screen readers and hyphenation
   useEffect(() => {
@@ -43,14 +44,18 @@ export default function App() {
 
   return (
     <>
-      <ErrorBoundary>
+      <ErrorBoundary resetKey={location.pathname}>
         <Suspense fallback={<RouteFallback />}>
           <Outlet />
         </Suspense>
       </ErrorBoundary>
-      <TourPlayerHost />
+      <ErrorBoundary silent>
+        <TourPlayerHost />
+      </ErrorBoundary>
       <TransitionVeil />
-      <CommandPaletteHost />
+      <ErrorBoundary silent>
+        <CommandPaletteHost />
+      </ErrorBoundary>
     </>
   )
 }

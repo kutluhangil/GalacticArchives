@@ -317,6 +317,22 @@ for (const [file, kind] of Object.entries(CODEX_FILES)) {
   }
 }
 
+for (const file of [
+  'battles.json',
+  'starships.json',
+  'arsenal.json',
+  'droids.json',
+  'species.json',
+  'bestiary.json',
+  'organizations.json',
+]) {
+  for (const record of load(file)) {
+    for (const m of record.appearances ?? []) {
+      if (!mediaIds.has(m)) err(`${file}: ${record.id} appearance "${m}" not in media.json`)
+    }
+  }
+}
+
 // A transmission prints words in quotation marks, so it has to say whether the
 // archive is quoting the article or paraphrasing the scene. Its channel line is
 // the archive's own wording — no cited article gives these recordings a

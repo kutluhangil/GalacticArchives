@@ -2,9 +2,9 @@
 // Renders era-keyed faction territory influence zones, military telemetry, and
 // strategic operational dossiers over the Galaxy 3D map.
 
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import type { EraId } from '../../types/lore'
-import { eras, L, LL, territories, type Lang } from '../../lib/lore'
+import { eras, L, LL, loadAllBodies, territories, type Lang } from '../../lib/lore'
 
 interface FactionOverlayProps {
   era: EraId
@@ -12,13 +12,33 @@ interface FactionOverlayProps {
   onSelectPlanet?: (planetId: string) => void
 }
 
+const KEY_SYSTEM_ALIASES: Record<string, string> = {
+  'ilum (starkiller)': 'ilum',
+  "d'qar": 'dqar',
+}
+
 function nameToId(name: string): string {
-  return name.toLowerCase().replace(/\s+/g, '-').replace(/[^\w-]/g, '')
+  const normalized = name.trim().toLowerCase()
+  if (KEY_SYSTEM_ALIASES[normalized]) return KEY_SYSTEM_ALIASES[normalized]
+  return normalized.replace(/\s+/g, '-').replace(/[^\w-]/g, '')
 }
 
 export default function FactionOverlay({ era, lang, onSelectPlanet }: FactionOverlayProps) {
   const [selectedZoneId, setSelectedZoneId] = useState<string | null>(null)
   const [minimized, setMinimized] = useState<boolean>(false)
+  const [knownBodies, setKnownBodies] = useState<Set<string>>(() => new Set())
+
+  useEffect(() => {
+    let cancelled = false
+    loadAllBodies()
+      .then((bodies) => {
+        if (!cancelled) setKnownBodies(new Set(bodies.map((b) => b.id)))
+      })
+      .catch(() => {})
+    return () => {
+      cancelled = true
+    }
+  }, [])
 
   const activeZones = territories.filter((z) => z.era === era)
   const currentEra = eras.find((e) => e.id === era)
@@ -69,9 +89,19 @@ export default function FactionOverlay({ era, lang, onSelectPlanet }: FactionOve
           return (
             <g
               key={z.id}
+              role="button"
+              tabIndex={0}
+              aria-label={L(z.name, lang)}
+              aria-pressed={isSelected}
               transform={`rotate(${z.geometry.rotation} ${z.geometry.cx} ${z.geometry.cy})`}
-              className="pointer-events-auto cursor-pointer transition-all duration-300"
+              className="pointer-events-auto cursor-pointer transition-all duration-300 focus:outline-none"
               onClick={() => setSelectedZoneId(z.id)}
+              onKeyDown={(e) => {
+                if (e.key === 'Enter' || e.key === ' ') {
+                  e.preventDefault()
+                  setSelectedZoneId(z.id)
+                }
+              }}
             >
               {/* Territory fill */}
               <ellipse
@@ -127,7 +157,7 @@ export default function FactionOverlay({ era, lang, onSelectPlanet }: FactionOve
                   letterSpacing="0.1"
                   style={{ textShadow: '0 0 4px rgba(0,0,0,0.9)' }}
                 >
-                  {L(z.shortName, lang).toUpperCase()}
+                  {L(z.shortName, lang).toLocaleUpperCase(lang)}
                 </text>
               </g>
             </g>
@@ -142,7 +172,7 @@ export default function FactionOverlay({ era, lang, onSelectPlanet }: FactionOve
           <div className="flex items-center gap-2">
             <span className="flex h-2 w-2 animate-ping rounded-full bg-holo-cyan" />
             <span className="font-hud text-[10px] tracking-[0.25em] text-holo-cyan uppercase">
-              {lang === 'tr' ? 'Harekât Hareketi' : 'War Room Intel'}
+              {lang === 'tr' ? 'Harekât İstihbaratı' : 'War Room Intel'}
             </span>
           </div>
           <div className="flex items-center gap-1.5">
@@ -204,7 +234,7 @@ export default function FactionOverlay({ era, lang, onSelectPlanet }: FactionOve
 
         {/* Detailed Faction War Dossier (when not minimized) */}
         {!minimized && selectedZone && (
-          <div className="mt-1 flex flex-col gap-2 rounded-lg border border-white/5 bg-black/50 p-2.5 text-[11px] animate-in fade-in duration-200">
+          <div className="mt-1 flex flex-col gap-2 rounded-lg border border-white/5 bg-black/50 p-2.5 text-[11px] animate-fade-in">
             <div className="flex items-start justify-between">
               <div>
                 <h4 className="font-hud text-[11px] font-semibold text-white tracking-wide">
@@ -257,18 +287,28 @@ export default function FactionOverlay({ era, lang, onSelectPlanet }: FactionOve
                 {lang === 'tr' ? 'Kilit Sistemler' : 'Key Systems'}
               </span>
               <div className="flex flex-wrap gap-1">
-                {LL(selectedZone.keySystems, lang).map((sys) => {
-                  const targetId = nameToId(sys)
-                  return (
+                {LL(selectedZone.keySystems, lang).map((sys, idx) => {
+                  const enName = selectedZone.keySystems.en[idx] ?? sys
+                  const targetId = nameToId(enName)
+                  const exists = knownBodies.has(targetId)
+                  return exists ? (
                     <button
                       key={sys}
                       onClick={() => onSelectPlanet?.(targetId)}
-                      className="group flex items-center gap-1 rounded bg-white/5 px-1.5 py-0.5 text-[8.5px] text-slate-300 hover:bg-holo-cyan/20 hover:text-holo-cyan transition-colors"
-                      title={lang === 'tr' ? `${sys} sistemine odaklan` : `Jump to ${sys}`}
+                      className="group flex items-center gap-1 rounded bg-white/5 px-1.5 py-0.5 text-[9.5px] text-slate-200 hover:bg-holo-cyan/20 hover:text-holo-cyan transition-colors"
+                      title={lang === 'tr' ? `${sys} gezegenine git` : `Jump to ${sys}`}
                     >
                       <span>⊙</span>
                       <span>{sys}</span>
                     </button>
+                  ) : (
+                    <span
+                      key={sys}
+                      className="flex items-center gap-1 rounded bg-white/5 px-1.5 py-0.5 text-[9.5px] text-slate-400"
+                    >
+                      <span>·</span>
+                      <span>{sys}</span>
+                    </span>
                   )
                 })}
               </div>

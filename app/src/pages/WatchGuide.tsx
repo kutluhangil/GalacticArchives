@@ -1,11 +1,12 @@
 // Chronological Watch Guide — complete Star Wars canon viewing order
 // with filters, deep-links to planets/characters, and bilingual content.
 
-import { useState, useMemo } from 'react'
+import { useState, useMemo, useEffect } from 'react'
 import { Link } from 'react-router'
 import TopBar from '../components/hud/TopBar'
 import { useApp } from '../state/app'
 import { sfx } from '../lib/audio'
+import { L, loadAllBodies, loadCharacters } from '../lib/lore'
 import SourceLink from '../components/SourceLink'
 import watchData from '../data/watch-guide.json'
 import type { WatchGuideEntry as WatchEntry } from '../types/lore'
@@ -28,11 +29,35 @@ const ERA_LABEL: Record<string, { en: string; tr: string }> = {
   'new-republic': { en: 'New Republic Era', tr: 'Yeni Cumhuriyet Dönemi' },
 }
 
+function formatSlug(id: string): string {
+  return id
+    .split('-')
+    .map((w) => w.charAt(0).toUpperCase() + w.slice(1))
+    .join(' ')
+}
+
 export default function WatchGuide() {
   const lang = useApp((s) => s.lang) as LangKey
   const [sortMode, setSortMode] = useState<SortMode>('chronological')
   const [typeFilter, setTypeFilter] = useState<string>('all')
   const [expandedId, setExpandedId] = useState<string | null>(null)
+  const [bodyNames, setBodyNames] = useState<Map<string, { en: string; tr: string }>>(() => new Map())
+  const [charNames, setCharNames] = useState<Map<string, { en: string; tr: string }>>(() => new Map())
+
+  useEffect(() => {
+    let cancelled = false
+    loadAllBodies().then((bodies) => {
+      if (cancelled) return
+      setBodyNames(new Map(bodies.map((b) => [b.id, b.names])))
+    }).catch(() => {})
+    loadCharacters().then((chars) => {
+      if (cancelled) return
+      setCharNames(new Map(chars.map((c) => [c.id, c.names])))
+    }).catch(() => {})
+    return () => {
+      cancelled = true
+    }
+  }, [])
 
   const sorted = useMemo(() => {
     let list = [...entries]
@@ -157,11 +182,13 @@ export default function WatchGuide() {
 
               <div className="space-y-3">
                 {items.map((entry, idx) => (
-                  <EntryCard
+                    <EntryCard
                     key={entry.id}
                     entry={entry}
                     idx={idx + 1}
                     lang={lang}
+                    bodyNames={bodyNames}
+                    charNames={charNames}
                     expanded={expandedId === entry.id}
                     onToggle={() => {
                       sfx.playSelect()
@@ -172,6 +199,10 @@ export default function WatchGuide() {
               </div>
             </div>
           ))
+        ) : sorted.length === 0 ? (
+          <div className="rounded-lg border border-white/10 bg-panel/40 p-8 text-center text-sm text-slate-400">
+            {lang === 'tr' ? 'Bu süzgece uyan yapım yok.' : 'No entries match this filter.'}
+          </div>
         ) : (
           // Flat release order list
           <div className="space-y-3">
@@ -181,6 +212,8 @@ export default function WatchGuide() {
                 entry={entry}
                 idx={idx + 1}
                 lang={lang}
+                bodyNames={bodyNames}
+                charNames={charNames}
                 expanded={expandedId === entry.id}
                 onToggle={() => {
                   sfx.playSelect()
@@ -199,12 +232,16 @@ function EntryCard({
   entry,
   idx,
   lang,
+  bodyNames,
+  charNames,
   expanded,
   onToggle,
 }: {
   entry: WatchEntry
   idx: number
   lang: LangKey
+  bodyNames: Map<string, { en: string; tr: string }>
+  charNames: Map<string, { en: string; tr: string }>
   expanded: boolean
   onToggle: () => void
 }) {
@@ -223,7 +260,7 @@ function EntryCard({
         className="flex w-full items-center gap-4 px-4 py-3 text-left"
       >
         {/* Order number */}
-        <span className="shrink-0 font-hud text-[11px] font-bold text-slate-600 w-5 text-right">
+        <span className="shrink-0 font-hud text-[11px] font-bold text-slate-400 w-5 text-right">
           {String(idx).padStart(2, '0')}
         </span>
 
@@ -257,38 +294,60 @@ function EntryCard({
 
           {entry.planets.length > 0 && (
             <div className="mt-4">
-              <div className="mb-1.5 font-hud text-[9px] uppercase tracking-[0.3em] text-slate-500">
+              <div className="mb-1.5 font-hud text-[9px] uppercase tracking-[0.3em] text-slate-400">
                 {lang === 'tr' ? 'Öne Çıkan Gezegenler' : 'Featured Planets'}
               </div>
               <div className="flex flex-wrap gap-1.5">
-                {entry.planets.map((pid) => (
-                  <Link
-                    key={pid}
-                    to={`/planet/${pid}`}
-                    className="rounded border border-holo-cyan/25 bg-holo-cyan/5 px-2 py-0.5 font-hud text-[10px] text-holo-cyan hover:bg-holo-cyan/15 transition-colors"
-                  >
-                    🌐 {pid.replace(/-/g, ' ')}
-                  </Link>
-                ))}
+                {entry.planets.map((pid) => {
+                  const localized = bodyNames.get(pid)
+                  const label = localized ? L(localized, lang) : formatSlug(pid)
+                  return localized ? (
+                    <Link
+                      key={pid}
+                      to={`/planet/${pid}`}
+                      className="rounded border border-holo-cyan/25 bg-holo-cyan/5 px-2 py-0.5 font-hud text-[10px] text-holo-cyan hover:bg-holo-cyan/15 transition-colors"
+                    >
+                      🌐 {label}
+                    </Link>
+                  ) : (
+                    <span
+                      key={pid}
+                      className="rounded border border-white/10 bg-black/30 px-2 py-0.5 font-hud text-[10px] text-slate-400"
+                    >
+                      🌐 {label}
+                    </span>
+                  )
+                })}
               </div>
             </div>
           )}
 
           {entry.characters.length > 0 && (
             <div className="mt-3">
-              <div className="mb-1.5 font-hud text-[9px] uppercase tracking-[0.3em] text-slate-500">
+              <div className="mb-1.5 font-hud text-[9px] uppercase tracking-[0.3em] text-slate-400">
                 {lang === 'tr' ? 'Öne Çıkan Karakterler' : 'Key Characters'}
               </div>
               <div className="flex flex-wrap gap-1.5">
-                {entry.characters.map((cid) => (
-                  <Link
-                    key={cid}
-                    to={`/holocron/character/${cid}`}
-                    className="rounded border border-star-gold/25 bg-star-gold/5 px-2 py-0.5 font-hud text-[10px] text-star-gold hover:bg-star-gold/15 transition-colors"
-                  >
-                    👤 {cid.replace(/-/g, ' ')}
-                  </Link>
-                ))}
+                {entry.characters.map((cid) => {
+                  const localized = charNames.get(cid)
+                  const label = localized ? L(localized, lang) : formatSlug(cid)
+                  return localized ? (
+                    <Link
+                      key={cid}
+                      to={`/holocron/character/${cid}`}
+                      className="rounded border border-star-gold/25 bg-star-gold/5 px-2 py-0.5 font-hud text-[10px] text-star-gold hover:bg-star-gold/15 transition-colors"
+                    >
+                      👤 {label}
+                    </Link>
+                  ) : (
+                    <span
+                      key={cid}
+                      className="rounded border border-white/10 bg-black/30 px-2 py-0.5 font-hud text-[10px] text-slate-400"
+                    >
+                      👤 {label}
+                    </span>
+                  )
+                })}
               </div>
             </div>
           )}

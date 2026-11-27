@@ -34,9 +34,9 @@ export default defineConfig({
           if (id.includes('node_modules/three/examples/jsm/loaders/KTX2Loader')) return
           if (id.includes('node_modules/three')) return 'three'
           // the hyperlane network is the largest single data file and grows
-          // with every lane charted; its own chunk keeps that growth visible
-          // to the bundle budget instead of hiding it inside the galaxy route
-          if (id.includes('src/data/routes.json')) return 'routes'
+          // with every lane charted; keep routes data + resolver together in one
+          // lazy chunk visible to the bundle budget
+          if (id.includes('src/data/routes.json') || id.includes('src/lib/routes.ts')) return 'routes'
         },
       },
     },

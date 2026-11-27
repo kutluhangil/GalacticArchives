@@ -150,8 +150,8 @@ const STRINGS = {
   textureErrorTitle: { en: 'Surface assets unavailable:', tr: 'Yüzey varlıkları yüklenemedi:' },
   webglUnavailableTitle: { en: '3D view unavailable', tr: '3B görünüm kullanılamıyor' },
   webglUnavailableBody: {
-    en: 'This browser could not create a WebGL context. The archive record remains available below.',
-    tr: 'Bu tarayıcı bir WebGL bağlamı oluşturamadı. Arşiv kaydı aşağıda kullanılabilir.',
+    en: 'This browser could not create a WebGL context for the 3D scene.',
+    tr: 'Bu tarayıcı 3B sahne için bir WebGL bağlamı oluşturamadı.',
   },
   webglRetry: { en: 'Retry 3D view', tr: '3B görünümü yeniden dene' },
 

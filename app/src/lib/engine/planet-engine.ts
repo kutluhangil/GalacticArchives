@@ -86,6 +86,8 @@ export class PlanetEngine extends EngineBase {
   private asteroidUpdate?: (dt: number) => void
   private traffic?: TrafficSystem
   private lastWall = 0
+  private lastSimSec = 0
+  private spinAngle = 0
   private introStart = -1
   private departStart = -1
   private departFromDist = CAM_NEAR
@@ -98,6 +100,7 @@ export class PlanetEngine extends EngineBase {
   init(body: CelestialBody, era: EraId) {
     this.body = body
     this.era = era
+    this.lastSimSec = this.cb.getSimTime() / 1000
     this.initGL(CAM_DIR.clone().multiplyScalar(this.reducedMotion ? CAM_NEAR : CAM_FAR), 0.55)
     this.controls.minDistance = 1.5
     this.controls.maxDistance = 14
@@ -118,6 +121,12 @@ export class PlanetEngine extends EngineBase {
     this.buildFlare()
     if (!this.reducedMotion) this.introStart = performance.now()
     this.start()
+  }
+
+  override resetView() {
+    this.introStart = -1
+    this.departStart = -1
+    super.resetView(CAM_DIR.clone().multiplyScalar(CAM_NEAR), new THREE.Vector3())
   }
 
   /** Camera pull-back away from the world; returns its duration so the caller
@@ -176,6 +185,7 @@ export class PlanetEngine extends EngineBase {
     this.planetMesh = new THREE.Mesh(geo, surface)
     this.planetGroup.add(this.planetMesh)
     this.scene.add(this.planetGroup)
+    this.registerPois(1.015)
     const [s1, s2] = [this.sunDirs[0], this.sunDirs[1] ?? this.sunDirs[0]]
     const hasSun2 = this.sunDirs.length > 1 ? 1 : 0
     const effects = recipe.effects ?? []
@@ -278,11 +288,12 @@ export class PlanetEngine extends EngineBase {
       surface.uniforms.uRingNormal.value.set(0, 0, 1).applyEuler(ring.rotation)
       surface.uniforms.uRingBone.value = kind === 'bone' ? 1 : 0
     }
+  }
 
-    // POI anchor points in planet-local space
+  private registerPois(radius: number) {
     this.poiLocal = (this.body.poi ?? []).map((p) => ({
       id: p.id,
-      pos: latLonToVec3(p.lat, p.lon, 1.015),
+      pos: latLonToVec3(p.lat, p.lon, radius),
     }))
   }
 
@@ -298,6 +309,7 @@ export class PlanetEngine extends EngineBase {
     this.planetGroup.add(ds.object)
     this.scene.add(this.planetGroup)
     this.isStation = true
+    this.registerPois(1.015)
   }
 
   /** destroyed world: asteroid graveyard instead of a globe */
@@ -487,16 +499,18 @@ export class PlanetEngine extends EngineBase {
 
   protected update(simMs: number) {
     const simSec = simMs / 1000
-    const dt = Math.min(this.wallSec - this.lastWall, 0.1)
+    const simDt = Math.max(0, simSec - this.lastSimSec)
+    this.lastSimSec = simSec
+    const dt = Math.max(0, Math.min(this.wallSec - this.lastWall, 0.1))
     this.lastWall = this.wallSec
 
-    // Planets rotate with visible real-time prograde spin calibrated to canon rotation hours.
-    // Baseline (24h) rotates at 0.035 rad/s; fast planets like Bespin (12h) spin 2x faster,
-    // slow worlds like Mustafar (36h) spin slower.
-    const rotSpeed = (24 / this.rotationHours) * 0.035
-    this.planetGroup.rotation.y = this.isStation
-      ? this.wallSec * 0.03
-      : (this.wallSec * rotSpeed) % (Math.PI * 2)
+    // Planets rotate with visible real-time prograde spin calibrated to canon rotation hours,
+    // pausing when the sim clock pauses and scaling smoothly with clock speed without strobing.
+    const timeRatio = simDt <= 1e-6 ? 0 : dt > 1e-5 ? simDt / dt : 1
+    const timeScale = timeRatio === 0 ? 0 : Math.min(1 + Math.log10(Math.max(1, timeRatio)) * 1.5, 8)
+    const baseSpeed = this.isStation ? 0.03 : (24 / this.rotationHours) * 0.035
+    this.spinAngle = (this.spinAngle + dt * baseSpeed * timeScale) % (Math.PI * 2)
+    this.planetGroup.rotation.y = this.spinAngle
 
     for (const m of this.moonOrbiters) {
       const ang = m.phase + ((simSec / 86400) / m.periodDays) * Math.PI * 2
@@ -523,12 +537,12 @@ export class PlanetEngine extends EngineBase {
       this.camera.position.normalize().multiplyScalar(d)
     }
 
-    if (this.poiCb && this.poiLocal.length && this.planetMesh) {
+    if (this.poiCb && this.poiLocal.length && (this.planetMesh || this.isStation)) {
       const half = { w: this.canvas.clientWidth / 2, h: this.canvas.clientHeight / 2 }
       const camDir = new THREE.Vector3()
       this.camera.getWorldPosition(camDir)
       const out: PoiScreenPos[] = this.poiLocal.map(({ id, pos }) => {
-        const world = pos.clone().applyMatrix4(this.planetMesh!.matrixWorld)
+        const world = pos.clone().applyMatrix4(this.planetGroup.matrixWorld)
         const toCam = camDir.clone().sub(world).normalize()
         const normal = world.clone().normalize()
         const facing = normal.dot(toCam) > 0.12

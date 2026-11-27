@@ -189,6 +189,19 @@ export function mediaById(id: string): MediaEntry | undefined {
   return media.find((m) => m.id === id)
 }
 
+/** Resolved, localized title for an appearance ID, falling back to the raw ID. */
+export function appearanceTitle(id: string, lang: Lang): string {
+  const entry = mediaById(id)
+  return entry ? L(entry.title, lang) : id
+}
+
+/** Every navigable body in the archive: planets, detailed moons, and stations. */
+export async function loadAllBodies(): Promise<CelestialBody[]> {
+  const planets = await loadAllPlanets()
+  const moons = planets.flatMap((p) => p.moonsDetail ?? [])
+  return [...planets, ...moons, ...stations]
+}
+
 let charactersCache: Character[] | null = null
 export async function loadCharacters(): Promise<Character[]> {
   if (!charactersCache) {
