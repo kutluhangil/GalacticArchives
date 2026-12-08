@@ -3,7 +3,7 @@
 <img src="docs/media/hero.svg" alt="Galactic Archives — a holographic galaxy disc, a route plotted along hyperlanes and a lava world" — a navigable 3D atlas of a galaxy far, far away" width="100%">
 
 <p>
-  <a href="https://galactic-archives.vercel.app/galaxy"><img alt="Live demo" src="https://img.shields.io/badge/live%20demo-jump%20to%20hyperspace-ffd23f?style=for-the-badge&labelColor=050506"></a>
+  <a href="https://galactic-archives.kutluhangil.dev/galaxy"><img alt="Live demo" src="https://img.shields.io/badge/live%20demo-jump%20to%20hyperspace-ffd23f?style=for-the-badge&labelColor=050506"></a>
   <img alt="Three.js" src="https://img.shields.io/badge/three.js-raw%20WebGL2-4fc3ff?style=for-the-badge&labelColor=050506">
   <img alt="Tauri" src="https://img.shields.io/badge/Tauri%20v2-macOS%20.dmg-ff4d4d?style=for-the-badge&labelColor=050506">
   <img alt="License" src="https://img.shields.io/badge/license-MIT-ffd23f?style=for-the-badge&labelColor=050506">
@@ -12,7 +12,7 @@
 <p><em>A fan-made 3D atlas: fly from the galaxy disc to a star system and down to a planet's surface in one camera move.<br>
 Every world is drawn live by a procedural GLSL shader, and every line of lore is sourced.</em></p>
 
-<a href="https://galactic-archives.vercel.app/galaxy"><img src="docs/screenshots/galaxy-map.jpg" alt="The galaxy map with hyperlanes and allegiance colours" width="100%"></a>
+<a href="https://galactic-archives.kutluhangil.dev/galaxy"><img src="docs/screenshots/galaxy-map.jpg" alt="The galaxy map with hyperlanes and allegiance colours" width="100%"></a>
 
 </div>
 

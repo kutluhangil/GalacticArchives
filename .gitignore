@@ -9,3 +9,6 @@ Aurebesh_Rodian_beta.otf
 
 # 4K texture masters (1.6 GB) live outside the repo; only derived tiers ship
 app/raw/planets/
+
+deploy/tunnel.env
+deploy/.env
