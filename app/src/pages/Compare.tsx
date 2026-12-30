@@ -32,6 +32,7 @@ import { useEraDissolve } from '../components/useEraDissolve'
 import SourceLink from '../components/SourceLink'
 import HoloPortrait from '../components/HoloPortrait'
 import SystemSchematic from '../components/SystemSchematic'
+import HudSelect from '../components/HudSelect'
 import { sfx } from '../lib/audio'
 
 const MODES = ['planets', 'systems', 'characters', 'starships'] as const
@@ -124,21 +125,25 @@ function ColumnPickers({
     <div className="mt-4 flex flex-wrap items-center gap-3">
       {ids.map((id, index) => (
         <div key={index} className="flex items-center gap-1.5">
-          <span className="font-hud text-[10px] uppercase tracking-[0.2em] text-slate-500">
+          <span className="inline-flex items-center gap-1 font-hud text-[10px] uppercase tracking-[0.2em] text-slate-400">
+            <span
+              aria-hidden
+              className="h-2 w-2 rounded-full"
+              style={{ background: COLUMN_TINTS[index % COLUMN_TINTS.length] }}
+            />
             {String.fromCharCode(65 + index)}
           </span>
-          <select
+          <HudSelect
             value={id}
             aria-label={`${t('compare', lang)} ${String.fromCharCode(65 + index)}`}
             onChange={(e) => onChange(ids.map((v, i) => (i === index ? e.target.value : v)))}
-            className="rounded border border-white/10 bg-black/40 px-2 py-1 text-[12px] text-slate-200 outline-hidden"
           >
             {options.map((o) => (
-              <option key={o.id} value={o.id}>
+              <option key={o.id} value={o.id} className="bg-panel text-slate-100">
                 {o.name}
               </option>
             ))}
-          </select>
+          </HudSelect>
           {ids.length > 2 && (
             <button
               onClick={() => {
@@ -476,28 +481,68 @@ export default function Compare() {
               })}
             </div>
 
-            <div className="mt-6 rounded-lg border border-white/10 bg-panel/60 p-4">
-              <div className="mb-3 font-hud text-[10px] uppercase tracking-[0.3em] text-slate-400">
-                {t('toScale', lang)}
+            <div className="mt-6 rounded-lg border border-white/10 bg-panel/60 p-5">
+              <div className="mb-4 flex items-center justify-between gap-2">
+                <span className="font-hud text-[10px] uppercase tracking-[0.3em] text-slate-400">
+                  {t('toScale', lang)}
+                </span>
+                <span className="font-data text-[10px] uppercase tracking-[0.2em] text-slate-500">
+                  {lang === 'tr' ? 'GERÇEK ÇAP ORANI' : 'TRUE DIAMETER RATIO'}
+                </span>
               </div>
-              <div className="flex flex-wrap items-end justify-center gap-8">
-                {bodies.map((body, i) => (
-                  <div key={ids[i] ?? i} className="flex flex-col items-center gap-2">
-                    <span
-                      className="block rounded-full"
-                      style={{
-                        width: `${Math.max((planetScale[i] ?? 0) * 160, 12)}px`,
-                        height: `${Math.max((planetScale[i] ?? 0) * 160, 12)}px`,
-                        background: `radial-gradient(circle at 35% 30%, ${COLUMN_TINTS[i % COLUMN_TINTS.length]}, #0b1018 70%)`,
-                      }}
-                    />
-                    <span className="text-[11px] text-slate-400">
-                      {body?.stats?.diameterKm
-                        ? `${body.stats.diameterKm.toLocaleString(lang)} km`
-                        : '—'}
-                    </span>
-                  </div>
-                ))}
+              <div className="flex flex-wrap items-end justify-center gap-10 pb-1">
+                {bodies.map((body, i) => {
+                  const frac = planetScale[i] ?? 0
+                  const px = Math.round(Math.max(frac * 156, 18))
+                  const tint = COLUMN_TINTS[i % COLUMN_TINTS.length]
+                  return (
+                    <div key={ids[i] ?? i} className="flex flex-col items-center gap-2.5">
+                      <div
+                        className="relative overflow-hidden rounded-full bg-black shadow-[inset_-14px_-10px_24px_rgba(0,0,0,0.8)]"
+                        style={{
+                          width: `${px}px`,
+                          height: `${px}px`,
+                          boxShadow: `0 0 0 1.5px ${tint}88, 0 0 22px ${tint}22, inset -14px -10px 24px rgba(0,0,0,0.75)`,
+                        }}
+                      >
+                        {body ? (
+                          <img
+                            src={`/cards/${body.id}.webp`}
+                            alt=""
+                            aria-hidden
+                            className="h-full w-full scale-[1.45] object-cover object-[76%_50%]"
+                          />
+                        ) : (
+                          <span
+                            className="block h-full w-full"
+                            style={{ background: `radial-gradient(circle at 35% 30%, ${tint}55, #0b1018 70%)` }}
+                          />
+                        )}
+                      </div>
+                      {/* Technical diameter bracket */}
+                      <div className="flex flex-col items-center gap-0.5">
+                        <div
+                          className="flex items-center"
+                          style={{ width: `${Math.max(px, 64)}px` }}
+                          aria-hidden
+                        >
+                          <span className="h-2 w-px" style={{ background: `${tint}aa` }} />
+                          <span className="h-px flex-1" style={{ background: `${tint}55` }} />
+                          <span className="h-2 w-px" style={{ background: `${tint}aa` }} />
+                        </div>
+                        <span className="font-data text-[12px] tracking-wider text-slate-200 tabular-nums">
+                          {body?.stats?.diameterKm
+                            ? `${body.stats.diameterKm.toLocaleString(lang)} km`
+                            : '—'}
+                        </span>
+                        <span className="font-hud text-[9px] uppercase tracking-[0.2em]" style={{ color: tint }}>
+                          {body ? L(body.names, lang) : ''}
+                          {frac > 0 ? ` · ${frac.toFixed(2)}×` : ''}
+                        </span>
+                      </div>
+                    </div>
+                  )
+                })}
               </div>
             </div>
 

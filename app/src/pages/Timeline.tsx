@@ -17,12 +17,20 @@ import { useApp } from '../state/app'
 import TopBar from '../components/hud/TopBar'
 import { sfx } from '../lib/audio'
 import SourceLink from '../components/SourceLink'
+import HudIcon from '../components/HudIcon'
 
 const CATEGORY_LABEL: Record<string, { en: string; tr: string }> = {
   battle: { en: 'Battle', tr: 'Savaş' },
   political: { en: 'Political', tr: 'Siyaset' },
   'jedi-sith': { en: 'Jedi & Sith', tr: 'Jedi ve Sith' },
   construction: { en: 'Construction', tr: 'İnşa' },
+}
+
+const CATEGORY_ACCENT: Record<string, { border: string; badge: string }> = {
+  battle: { border: 'border-l-sith-red', badge: 'bg-sith-red/15 text-red-300 border-sith-red/30' },
+  political: { border: 'border-l-star-gold', badge: 'bg-star-gold/12 text-star-gold border-star-gold/30' },
+  'jedi-sith': { border: 'border-l-violet-400', badge: 'bg-violet-500/15 text-violet-300 border-violet-400/30' },
+  construction: { border: 'border-l-holo-cyan', badge: 'bg-holo-cyan/12 text-holo-cyan border-holo-cyan/30' },
 }
 
 export default function Timeline() {
@@ -239,16 +247,20 @@ export default function Timeline() {
           <div ref={listRef} className="pb-[45vh]">
             {sections.map((section) => (
               <section key={section.era} id={`era-${section.era}`} className="mb-10 scroll-mt-4">
-                <div className="sticky top-0 z-10 -mx-2 mb-4 bg-space/95 px-2 py-3 backdrop-blur-xs">
-                  <h2 className="font-hud text-[10px] uppercase tracking-[0.35em] text-slate-400">
+                <div className="sticky top-0 z-10 -mx-2 mb-4 flex items-baseline justify-between border-b border-white/8 bg-space/95 px-2 py-3 backdrop-blur-xs">
+                  <h2 className="font-hud text-[11px] uppercase tracking-[0.35em] text-slate-300">
                     {ERA_SHORT[section.era][lang]}
-                    <span className="ml-2 text-slate-400 tabular-nums">{section.range}</span>
+                    <span className="ml-2 font-data text-slate-500 tabular-nums">{section.range}</span>
                   </h2>
+                  <span className="hidden font-data text-[10px] tracking-[0.25em] text-slate-600 tabular-nums sm:inline">
+                    {section.events.length} {lang === 'tr' ? 'KAYIT' : 'RECORDS'}
+                  </span>
                 </div>
 
                 <div className="relative ml-3 space-y-8 border-l border-holo-cyan/30 pl-6 sm:ml-6">
                   {section.events.map((evt) => {
                     const active = evt.id === activeId
+                    const style = CATEGORY_ACCENT[evt.category] ?? CATEGORY_ACCENT.construction
                     return (
                       <div id={`event-${evt.id}`} key={evt.id} data-event-id={evt.id} className="group relative scroll-mt-8">
                         {/* Timeline node marker */}
@@ -261,17 +273,17 @@ export default function Timeline() {
                         />
 
                         <div
-                          className={`rounded-lg border p-4 transition-all duration-500 ${
+                          className={`rounded-lg border border-l-2 p-4 transition-all duration-500 ${style.border} ${
                             active
                               ? 'border-star-gold/40 bg-panel/95 opacity-100'
-                              : 'border-white/10 bg-panel/70 opacity-80 hover:border-holo-cyan/40 hover:bg-panel/90 hover:opacity-100'
+                              : 'border-white/10 bg-panel/70 opacity-85 hover:border-holo-cyan/40 hover:bg-panel/90 hover:opacity-100'
                           }`}
                         >
                           <div className="flex flex-wrap items-center justify-between gap-2">
-                            <span className="font-hud text-xs font-bold tracking-widest text-star-gold tabular-nums">
+                            <span className="font-data text-xs font-bold tracking-widest text-star-gold tabular-nums">
                               {evt.yearLabel}
                             </span>
-                            <span className="rounded bg-white/5 px-2 py-0.5 font-hud text-[9px] uppercase tracking-wider text-holo-cyan">
+                            <span className={`rounded border px-2 py-0.5 font-hud text-[9px] uppercase tracking-wider ${style.badge}`}>
                               {CATEGORY_LABEL[evt.category]?.[lang] ?? evt.category}
                             </span>
                           </div>
@@ -288,9 +300,10 @@ export default function Timeline() {
                             {evt.planetId && (
                               <Link
                                 to={`/planet/${evt.planetId}`}
-                                className="text-holo-cyan hover:underline"
+                                className="inline-flex items-center gap-1.5 text-holo-cyan hover:underline"
                               >
-                                🌐 {lang === 'tr' ? 'Gezegen Sayfası' : 'Planet Page'}
+                                <HudIcon name="globe" className="h-3.5 w-3.5" />
+                                <span>{lang === 'tr' ? 'Gezegen Sayfası' : 'Planet Page'}</span>
                               </Link>
                             )}
                             <SourceLink source={evt.source} />

@@ -8,6 +8,7 @@ import { gridToPos } from '../../lib/galaxy-grid'
 import { laneNodes, planCourse, routes, type LaneNode } from '../../lib/routes'
 import { t } from '../../lib/ui-strings'
 import { useFlyTo } from '../useFlyTo'
+import HudSelect from '../HudSelect'
 
 export interface RoutePlannerProps {
   /** the plotted course, as disk positions; null clears it from the map */
@@ -61,31 +62,32 @@ export default function RoutePlanner({ onCourse }: RoutePlannerProps) {
       <span className="mb-0.5 block font-hud text-[9px] uppercase tracking-[0.25em] text-slate-400">
         {label}
       </span>
-      <select
+      <HudSelect
         id={id}
         // the wrapping label would otherwise name this control after every
         // option inside it, since the options are part of its text content
         aria-label={label}
         value={value}
         onChange={(e) => onChange(e.target.value)}
-        className="w-full rounded border border-white/10 bg-black/50 px-1.5 py-1 text-[12px] text-slate-200 outline-hidden focus:border-holo-cyan/60"
+        wrapperClassName="w-full"
+        className="w-full py-1 pl-2 pr-7 text-[12px]"
       >
-        <option value="">{t('coursePick', lang)}</option>
-        <optgroup label={t('stopsInArchive', lang)}>
+        <option value="" className="bg-panel text-slate-100">{t('coursePick', lang)}</option>
+        <optgroup label={t('stopsInArchive', lang)} className="bg-panel text-slate-300">
           {groups.archive.map((node) => (
-            <option key={node.article} value={node.article}>
+            <option key={node.article} value={node.article} className="bg-panel text-slate-100">
               {node.label}
             </option>
           ))}
         </optgroup>
-        <optgroup label={t('stopsCharted', lang)}>
+        <optgroup label={t('stopsCharted', lang)} className="bg-panel text-slate-300">
           {groups.charted.map((node) => (
-            <option key={node.article} value={node.article}>
+            <option key={node.article} value={node.article} className="bg-panel text-slate-100">
               {node.label}
             </option>
           ))}
         </optgroup>
-      </select>
+      </HudSelect>
     </label>
   )
 

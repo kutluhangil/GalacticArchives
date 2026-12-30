@@ -13,6 +13,7 @@ import type { Starship } from '../types/lore'
 import StarshipClassIcon from '../components/StarshipClassIcon'
 import StarshipModal from '../components/StarshipModal'
 import CockpitHUDModal from '../components/CockpitHUDModal'
+import HudIcon from '../components/HudIcon'
 
 type LangKey = 'en' | 'tr'
 
@@ -70,8 +71,9 @@ export default function Hangar() {
       <main className="mx-auto max-w-6xl px-4 pt-24">
         {/* Header */}
         <div className="mb-6">
-          <h1 className="font-display text-2xl tracking-[0.25em] text-slate-100">
-            {lang === 'tr' ? '🛸 YILDIZ GEMİSİ HANGARI' : '🛸 STARSHIP HANGAR'}
+          <h1 className="flex items-center gap-3 font-display text-2xl tracking-[0.25em] text-slate-100">
+            <HudIcon name="hangar" className="h-6 w-6 text-holo-cyan" />
+            <span>{lang === 'tr' ? 'YILDIZ GEMİSİ HANGARI' : 'STARSHIP HANGAR'}</span>
           </h1>
           <p className="mt-1 font-hud text-xs text-slate-400">
             {lang === 'tr'
@@ -198,9 +200,10 @@ export default function Hangar() {
                   <button
                     type="button"
                     onClick={() => setCockpitOpen(true)}
-                    className="rounded border border-emerald-500/60 bg-emerald-500/15 px-3 py-1.5 font-hud text-[10px] uppercase tracking-wider text-emerald-400 transition-all hover:bg-emerald-500/25 hover:shadow-[0_0_12px_rgba(16,185,129,0.4)]"
+                    className="inline-flex items-center gap-1.5 rounded border border-emerald-500/60 bg-emerald-500/15 px-3 py-1.5 font-hud text-[10px] uppercase tracking-wider text-emerald-400 transition-all hover:bg-emerald-500/25 hover:shadow-[0_0_12px_rgba(16,185,129,0.4)]"
                   >
-                    🎯 {lang === 'tr' ? 'Uçuş Kokpiti & HUD' : 'Cockpit HUD Mode'}
+                    <HudIcon name="bounty" className="h-3.5 w-3.5" />
+                    <span>{lang === 'tr' ? 'Uçuş Kokpiti & HUD' : 'Cockpit HUD Mode'}</span>
                   </button>
 
                   <button
@@ -208,23 +211,27 @@ export default function Hangar() {
                     onClick={() => {
                       setModalOpen(true)
                     }}
-                    className="rounded border border-holo-cyan/60 bg-holo-cyan/15 px-3 py-1.5 font-hud text-[10px] uppercase tracking-wider text-holo-cyan transition-all hover:bg-holo-cyan/25 hover:shadow-[0_0_12px_rgba(0,240,255,0.4)]"
+                    className="inline-flex items-center gap-1.5 rounded border border-holo-cyan/60 bg-holo-cyan/15 px-3 py-1.5 font-hud text-[10px] uppercase tracking-wider text-holo-cyan transition-all hover:bg-holo-cyan/25 hover:shadow-[0_0_12px_rgba(0,240,255,0.4)]"
                   >
-                    📸 {lang === 'tr' ? 'Teknik Dosya & Fotoğraf' : 'Technical Dossier & Photo'}
+                    <HudIcon name="camera" className="h-3.5 w-3.5" />
+                    <span>{lang === 'tr' ? 'Teknik Dosya & Fotoğraf' : 'Technical Dossier & Photo'}</span>
                   </button>
 
                   <button
                     type="button"
                     onClick={() => setBlueprintOpen(!blueprintOpen)}
-                    className={`rounded border px-3 py-1.5 font-hud text-[10px] uppercase tracking-wider transition-all ${
+                    className={`inline-flex items-center gap-1.5 rounded border px-3 py-1.5 font-hud text-[10px] uppercase tracking-wider transition-all ${
                       blueprintOpen
                         ? 'border-holo-cyan/60 bg-holo-cyan/20 text-holo-cyan'
                         : 'border-white/20 bg-white/5 text-slate-300 hover:bg-white/10'
                     }`}
                   >
-                    {blueprintOpen
-                      ? (lang === 'tr' ? '✕ Şemayı Kapat' : '✕ Close Blueprint')
-                      : (lang === 'tr' ? '📐 Şema Görüntüle' : '📐 View Blueprint')}
+                    <HudIcon name="blueprint" className="h-3.5 w-3.5" />
+                    <span>
+                      {blueprintOpen
+                        ? (lang === 'tr' ? 'Şemayı Kapat' : 'Close Blueprint')
+                        : (lang === 'tr' ? 'Şema Görüntüle' : 'View Blueprint')}
+                    </span>
                   </button>
                 </div>
               </div>
@@ -232,7 +239,12 @@ export default function Hangar() {
               {/* Blueprint */}
               {blueprintOpen && (
                 <div className="mt-4">
-                  <ShipBlueprint shipId={activeShip.id} lang={lang} />
+                  <ShipBlueprint
+                    shipId={activeShip.id}
+                    lang={lang}
+                    lengthMeters={activeShip.lengthMeters}
+                    model={activeShip.model}
+                  />
                 </div>
               )}
 
@@ -259,8 +271,9 @@ export default function Hangar() {
                     {activeShip.lengthMeters}m
                   </span>
                 </div>
-                <div className="absolute bottom-3 right-3 rounded border border-holo-cyan/40 bg-holo-cyan/20 px-2.5 py-1 font-hud text-[10px] uppercase tracking-wider text-holo-cyan backdrop-blur-xs">
-                  {lang === 'tr' ? '🔍 Büyüt & İncele' : '🔍 Enlarge & Inspect'}
+                <div className="absolute bottom-3 right-3 inline-flex items-center gap-1.5 rounded border border-holo-cyan/40 bg-holo-cyan/20 px-2.5 py-1 font-hud text-[10px] uppercase tracking-wider text-holo-cyan backdrop-blur-xs">
+                  <HudIcon name="expand" className="h-3 w-3" />
+                  <span>{lang === 'tr' ? 'Büyüt & İncele' : 'Enlarge & Inspect'}</span>
                 </div>
               </button>
 
@@ -321,8 +334,9 @@ export default function Hangar() {
 
             {/* Scale comparison bar */}
             <div className="mt-4 rounded-xl border border-white/10 bg-panel/50 p-4">
-              <div className="mb-3 font-hud text-[10px] uppercase tracking-[0.3em] text-slate-400">
-                {lang === 'tr' ? '📏 BOYUT KARŞILAŞTIRMASI' : '📏 SCALE COMPARISON'}
+              <div className="mb-3 flex items-center gap-2 font-hud text-[10px] uppercase tracking-[0.3em] text-slate-400">
+                <HudIcon name="ruler" className="h-3.5 w-3.5 text-holo-cyan/70" />
+                <span>{lang === 'tr' ? 'BOYUT KARŞILAŞTIRMASI' : 'SCALE COMPARISON'}</span>
               </div>
               <div className="space-y-2">
                 {[...ships]

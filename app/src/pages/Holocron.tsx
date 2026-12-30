@@ -35,6 +35,8 @@ import DroidModal from '../components/DroidModal'
 import ArsenalModal from '../components/ArsenalModal'
 import BestiaryModal from '../components/BestiaryModal'
 import OrganizationModal from '../components/OrganizationModal'
+import HudIcon from '../components/HudIcon'
+import HudSelect from '../components/HudSelect'
 import { useRovingFocus } from '../hooks/useRovingFocus'
 import { sfx } from '../lib/audio'
 
@@ -327,50 +329,50 @@ export default function Holocron() {
           aria-label={t('search', lang)}
           className="min-w-[240px] flex-1 rounded border border-white/10 bg-panel/80 px-3 py-2 text-[13px] text-slate-100 outline-hidden transition-colors placeholder:text-slate-400 focus:border-holo-cyan/60"
         />
-        <select
+        <HudSelect
           value={region}
           onChange={(e) => setRegion(e.target.value)}
           aria-label={t('region', lang)}
-          className="rounded border border-white/10 bg-panel/80 px-3 py-2 text-[13px] text-slate-200 outline-hidden focus:border-holo-cyan/60"
+          className="py-2 text-[13px]"
         >
-          <option value="">{t('allRegions', lang)}</option>
+          <option value="" className="bg-panel text-slate-100">{t('allRegions', lang)}</option>
           {regions.map((r) => (
-            <option key={r.id} value={r.id}>
+            <option key={r.id} value={r.id} className="bg-panel text-slate-100">
               {L(r.names, lang)}
             </option>
           ))}
-        </select>
-        <select
+        </HudSelect>
+        <HudSelect
           value={sector}
           onChange={(e) => setSector(e.target.value)}
           aria-label={t('sector', lang)}
-          className="rounded border border-white/10 bg-panel/80 px-3 py-2 text-[13px] text-slate-200 outline-hidden focus:border-holo-cyan/60"
+          className="py-2 text-[13px]"
         >
-          <option value="">{t('allSectors', lang)}</option>
+          <option value="" className="bg-panel text-slate-100">{t('allSectors', lang)}</option>
           {sectors.map((s) => (
-            <option key={s.name} value={s.name}>
+            <option key={s.name} value={s.name} className="bg-panel text-slate-100">
               {sectorShort(s.name)} ({s.count})
             </option>
           ))}
           {unplacedCount > 0 && (
-            <option value={UNPLACED}>
+            <option value={UNPLACED} className="bg-panel text-slate-100">
               {t('sectorUnstated', lang)} ({unplacedCount})
             </option>
           )}
-        </select>
-        <select
+        </HudSelect>
+        <HudSelect
           value={mediaId}
           onChange={(e) => setMediaId(e.target.value)}
           aria-label={t('appearances', lang)}
-          className="rounded border border-white/10 bg-panel/80 px-3 py-2 text-[13px] text-slate-200 outline-hidden focus:border-holo-cyan/60"
+          className="py-2 text-[13px]"
         >
-          <option value="">{t('allMedia', lang)}</option>
+          <option value="" className="bg-panel text-slate-100">{t('allMedia', lang)}</option>
           {media.map((m) => (
-            <option key={m.id} value={m.id}>
+            <option key={m.id} value={m.id} className="bg-panel text-slate-100">
               {L(m.title, lang)}
             </option>
           ))}
-        </select>
+        </HudSelect>
       </div>
 
       {loading ? (
@@ -414,18 +416,33 @@ export default function Holocron() {
                 to={`/holocron/planet/${body.id}`}
                 onClick={() => sfx.playHover()}
                 viewTransition
-                className="group overflow-hidden rounded-lg border border-white/10 transition-colors hover:border-holo-cyan/50 focus-visible:outline-solid focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-holo-cyan"
+                className="group overflow-hidden rounded-lg border border-white/10 bg-panel/90 transition-colors hover:border-holo-cyan/50 focus-visible:outline-solid focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-holo-cyan"
               >
-                <img
-                  src={`/cards/${body.id}.webp`}
-                  alt=""
-                  width={1200}
-                  height={600}
-                  loading="lazy"
-                  decoding="async"
-                  className="aspect-2/1 w-full object-cover transition-transform duration-500 group-hover:scale-105"
-                />
-                <div className="bg-panel/90 px-2.5 py-2">
+                <div className="relative aspect-2/1 w-full overflow-hidden bg-black">
+                  <img
+                    src={`/cards/${body.id}.webp`}
+                    alt=""
+                    width={1200}
+                    height={600}
+                    loading="lazy"
+                    decoding="async"
+                    className="h-full w-full object-cover transition-transform duration-500 group-hover:scale-105"
+                  />
+                  <div className="pointer-events-none absolute inset-0 bg-gradient-to-r from-black/65 via-transparent to-transparent" />
+                  <div className="pointer-events-none absolute inset-y-2 left-2.5 flex flex-col justify-between">
+                    {body.coordinates ? (
+                      <span className="w-fit rounded border border-holo-cyan/25 bg-black/70 px-1.5 py-0.5 font-data text-[9px] tracking-[0.2em] text-holo-cyan/90 tabular-nums backdrop-blur-xs">
+                        {body.coordinates}
+                      </span>
+                    ) : (
+                      <span />
+                    )}
+                    <span className="font-hud text-[8.5px] uppercase tracking-[0.24em] text-slate-400/90">
+                      {body.renderRecipe.archetype}
+                    </span>
+                  </div>
+                </div>
+                <div className="px-2.5 py-2">
                   <div className="font-display text-[12px] tracking-[0.16em] text-slate-100">
                     {L(body.names, lang).toLocaleUpperCase(lang)}
                   </div>
@@ -443,8 +460,9 @@ export default function Holocron() {
       {ships.length > 0 && (
         <section className="mb-12">
           <div className="mb-3 flex items-center justify-between">
-            <h2 className="font-hud text-[12px] uppercase tracking-[0.35em] text-slate-400">
-              🚀 {t('starships', lang)}
+            <h2 className="flex items-center gap-2 font-hud text-[12px] uppercase tracking-[0.35em] text-slate-400">
+              <HudIcon name="hangar" className="h-3.5 w-3.5 text-holo-cyan/80" />
+              <span>{t('starships', lang)}</span>
             </h2>
             <span className="font-hud text-[11px] text-holo-cyan/70">
               {lang === 'tr' ? 'Teknik Dosya & Detaylar İçin Tıklayın' : 'Click for Technical Dossier & Details'}
@@ -474,8 +492,9 @@ export default function Holocron() {
                     {starship.hyperdriveRating}
                   </div>
                   <div className="absolute inset-0 flex items-center justify-center bg-black/40 opacity-0 transition-opacity duration-300 group-hover:opacity-100">
-                    <span className="rounded-lg border border-holo-cyan/60 bg-black/80 px-3 py-1 font-hud text-xs tracking-wider text-holo-cyan backdrop-blur-sm shadow-[0_0_12px_rgba(0,240,255,0.4)]">
-                      📋 {lang === 'tr' ? 'Teknik Dosya & Detayları Aç' : 'Open Technical Dossier & Details'}
+                    <span className="inline-flex items-center gap-1.5 rounded-lg border border-holo-cyan/60 bg-black/80 px-3 py-1 font-hud text-xs tracking-wider text-holo-cyan backdrop-blur-sm shadow-[0_0_12px_rgba(0,240,255,0.4)]">
+                      <HudIcon name="archive" className="h-3.5 w-3.5" />
+                      <span>{lang === 'tr' ? 'Teknik Dosya & Detayları Aç' : 'Open Technical Dossier & Details'}</span>
                     </span>
                   </div>
                 </div>
@@ -508,8 +527,9 @@ export default function Holocron() {
 
       {conflictList.length > 0 && (
         <section className="mb-12">
-          <h2 className="mb-3 font-hud text-[12px] uppercase tracking-[0.35em] text-slate-400">
-            ⚔️ {t('battles', lang)}
+          <h2 className="mb-3 flex items-center gap-2 font-hud text-[12px] uppercase tracking-[0.35em] text-slate-400">
+            <HudIcon name="battle" className="h-3.5 w-3.5 text-sith-red" />
+            <span>{t('battles', lang)}</span>
           </h2>
           <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3">
             {conflictList.map(({ battle }) => (
@@ -549,8 +569,9 @@ export default function Holocron() {
                   <div className="font-display text-[14px] tracking-[0.14em] text-red-400">
                     {L(battle.names, lang)}
                   </div>
-                  <div className="mt-1 text-[11px] text-slate-400">
-                    📍 {L(battle.locationName, lang)}
+                  <div className="mt-1 flex items-center gap-1 text-[11px] text-slate-400">
+                    <HudIcon name="pin" className="h-3 w-3 text-slate-500" />
+                    <span>{L(battle.locationName, lang)}</span>
                   </div>
                   <p className="mt-2 text-[12px] leading-relaxed text-slate-300">
                     {L(battle.desc, lang)}
@@ -609,8 +630,9 @@ export default function Holocron() {
       {speciesEntries.length > 0 && (
         <section className="mb-12">
           <div className="mb-3 flex items-center justify-between">
-            <h2 className="font-hud text-[12px] uppercase tracking-[0.35em] text-slate-400">
-              🧬 {lang === 'tr' ? 'Galaktik Irklar & Ksenobiyoloji' : 'Sentient Species & Xenobiology'}
+            <h2 className="flex items-center gap-2 font-hud text-[12px] uppercase tracking-[0.35em] text-slate-400">
+              <HudIcon name="species" className="h-3.5 w-3.5 text-holo-cyan/80" />
+              <span>{lang === 'tr' ? 'Galaktik Irklar & Ksenobiyoloji' : 'Sentient Species & Xenobiology'}</span>
             </h2>
             <span className="font-hud text-[11px] text-holo-cyan/70">
               {lang === 'tr' ? 'Ksenobiyoloji Dosyası İçin Tıklayın' : 'Click for Xenobiology Dossier'}
@@ -641,8 +663,9 @@ export default function Holocron() {
                     <div className="font-display text-[12px] tracking-wide text-slate-100 truncate">
                       {L(species.names, lang)}
                     </div>
-                    <div className="text-[10px] text-holo-cyan truncate">
-                      🪐 {L(species.homeworldName, lang)}
+                    <div className="flex items-center gap-1 text-[10px] text-holo-cyan truncate">
+                      <HudIcon name="planet" className="h-3 w-3 opacity-80" />
+                      <span className="truncate">{L(species.homeworldName, lang)}</span>
                     </div>
                   </div>
                 </div>
@@ -657,8 +680,9 @@ export default function Holocron() {
         <section className="mb-12">
           <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
             <div>
-              <h2 className="font-hud text-[12px] uppercase tracking-[0.35em] text-slate-400">
-                🤖 {lang === 'tr' ? 'Droid Rehberi & Sınıflandırma' : 'Droid Directory & Classifications'}
+              <h2 className="flex items-center gap-2 font-hud text-[12px] uppercase tracking-[0.35em] text-slate-400">
+                <HudIcon name="droid" className="h-3.5 w-3.5 text-holo-cyan/80" />
+                <span>{lang === 'tr' ? 'Droid Rehberi & Sınıflandırma' : 'Droid Directory & Classifications'}</span>
               </h2>
               <span className="font-hud text-[11px] text-holo-cyan/70">
                 {lang === 'tr' ? 'Teknik Şasi & Vokabülatör İçin Tıklayın' : 'Click for Technical Chassis & Vocabulator'}
@@ -716,8 +740,9 @@ export default function Holocron() {
                     <div className="font-display text-[12px] tracking-wide text-slate-100 truncate">
                       {L(droid.names, lang)}
                     </div>
-                    <div className="text-[10px] text-slate-400 truncate">
-                      ⚙️ {droid.model}
+                    <div className="flex items-center gap-1 text-[10px] text-slate-400 truncate">
+                      <HudIcon name="gear" className="h-2.5 w-2.5 opacity-75" />
+                      <span className="truncate">{droid.model}</span>
                     </div>
                   </div>
                 </div>
@@ -744,8 +769,9 @@ export default function Holocron() {
         <section className="mb-12">
           <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
             <div>
-              <h2 className="font-hud text-[12px] uppercase tracking-[0.35em] text-slate-400">
-                ⚔️ {lang === 'tr' ? 'Galaktik Cephanelik & Süper Silahlar' : 'Galactic Arsenal & Superweapons'}
+              <h2 className="flex items-center gap-2 font-hud text-[12px] uppercase tracking-[0.35em] text-slate-400">
+                <HudIcon name="arsenal" className="h-3.5 w-3.5 text-star-gold/80" />
+                <span>{lang === 'tr' ? 'Galaktik Cephanelik & Süper Silahlar' : 'Galactic Arsenal & Superweapons'}</span>
               </h2>
               <span className="font-hud text-[11px] text-holo-cyan/70">
                 {lang === 'tr' ? 'Teknik Dosya & Detaylar İçin Tıklayın' : 'Click for Technical Dossier & Details'}
@@ -803,8 +829,9 @@ export default function Holocron() {
                     <div className="font-display text-[13px] tracking-wide text-slate-100 truncate">
                       {L(item.names, lang)}
                     </div>
-                    <div className="text-[10px] text-holo-cyan truncate">
-                      ⚡ {L(item.manufacturerOrOrigin, lang)}
+                    <div className="flex items-center gap-1 text-[10px] text-holo-cyan truncate">
+                      <HudIcon name="force" className="h-2.5 w-2.5 opacity-80" />
+                      <span className="truncate">{L(item.manufacturerOrOrigin, lang)}</span>
                     </div>
                   </div>
                 </div>
@@ -847,8 +874,9 @@ export default function Holocron() {
         <section className="mb-12">
           <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
             <div>
-              <h2 className="font-hud text-[12px] uppercase tracking-[0.35em] text-slate-400">
-                🐾 {lang === 'tr' ? 'Galaktik Yaratıklar & Vahşi Yaşam' : 'Galactic Bestiary & Wildlife'}
+              <h2 className="flex items-center gap-2 font-hud text-[12px] uppercase tracking-[0.35em] text-slate-400">
+                <HudIcon name="bestiary" className="h-3.5 w-3.5 text-amber-400/80" />
+                <span>{lang === 'tr' ? 'Galaktik Yaratıklar & Vahşi Yaşam' : 'Galactic Bestiary & Wildlife'}</span>
               </h2>
               <span className="font-hud text-[11px] text-holo-cyan/70">
                 {lang === 'tr' ? 'Biyolojik Dosya & Ekolojik Veriler İçin Tıklayın' : 'Click for Biological Dossier & Ecology'}
@@ -915,8 +943,9 @@ export default function Holocron() {
                     <div className="font-display text-[13px] tracking-wide text-slate-100 truncate">
                       {L(creature.names, lang)}
                     </div>
-                    <div className="text-[10px] text-holo-cyan truncate">
-                      🪐 {L(creature.homeworld, lang)} · {L(creature.classification, lang)}
+                    <div className="flex items-center gap-1 text-[10px] text-holo-cyan truncate">
+                      <HudIcon name="planet" className="h-3 w-3 opacity-80" />
+                      <span className="truncate">{L(creature.homeworld, lang)} · {L(creature.classification, lang)}</span>
                     </div>
                   </div>
                 </div>
@@ -951,8 +980,9 @@ export default function Holocron() {
         <section className="mb-12">
           <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
             <div>
-              <h2 className="font-hud text-[12px] uppercase tracking-[0.35em] text-slate-400">
-                🏛️ {lang === 'tr' ? 'Teşkilatlar, Klanlar & Sendikalar' : 'Organizations, Clans & Syndicates'}
+              <h2 className="flex items-center gap-2 font-hud text-[12px] uppercase tracking-[0.35em] text-slate-400">
+                <HudIcon name="org" className="h-3.5 w-3.5 text-holo-cyan/80" />
+                <span>{lang === 'tr' ? 'Teşkilatlar, Klanlar & Sendikalar' : 'Organizations, Clans & Syndicates'}</span>
               </h2>
               <span className="font-hud text-[11px] text-holo-cyan/70">
                 {lang === 'tr' ? 'Felsefe, Karargâh & Amentü Dosyası İçin Tıklayın' : 'Click for Creed, Doctrine & Headquarters'}

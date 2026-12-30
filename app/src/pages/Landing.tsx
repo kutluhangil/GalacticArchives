@@ -257,6 +257,28 @@ export default function Landing() {
     <div className="h-full w-full overflow-y-auto overflow-x-hidden bg-space">
       <section className="relative flex min-h-full flex-col items-center justify-center px-6 py-20">
         <Starfield still={reduced} />
+        {/* subtle deep-space nebula glow + holographic observatory reticle */}
+        <div
+          aria-hidden
+          className="pointer-events-none absolute inset-0"
+          style={{
+            background:
+              'radial-gradient(ellipse 68% 48% at 50% 46%, rgba(102,217,255,0.09) 0%, rgba(255,232,31,0.04) 38%, transparent 72%)',
+          }}
+        />
+        <svg
+          aria-hidden
+          viewBox="0 0 600 600"
+          className="pointer-events-none absolute left-1/2 top-1/2 h-[min(86vw,580px)] w-[min(86vw,580px)] -translate-x-1/2 -translate-y-1/2 opacity-[0.14]"
+        >
+          <circle cx="300" cy="300" r="260" fill="none" stroke="#66D9FF" strokeWidth="0.7" strokeDasharray="4 8" />
+          <circle cx="300" cy="300" r="196" fill="none" stroke="#66D9FF" strokeWidth="0.5" />
+          <circle cx="300" cy="300" r="132" fill="none" stroke="#FFE81F" strokeWidth="0.5" strokeDasharray="2 10" />
+          <line x1="300" y1="24" x2="300" y2="56" stroke="#66D9FF" strokeWidth="0.8" />
+          <line x1="300" y1="544" x2="300" y2="576" stroke="#66D9FF" strokeWidth="0.8" />
+          <line x1="24" y1="300" x2="56" y2="300" stroke="#66D9FF" strokeWidth="0.8" />
+          <line x1="544" y1="300" x2="576" y2="300" stroke="#66D9FF" strokeWidth="0.8" />
+        </svg>
         {/* faint Galactic Atlas grid — the archive's own coordinate vernacular */}
         <div
           aria-hidden
@@ -269,6 +291,12 @@ export default function Landing() {
             WebkitMaskImage: 'radial-gradient(circle at 50% 45%, black 5%, transparent 72%)',
           }}
         />
+        <div
+          aria-hidden
+          className="pointer-events-none absolute left-6 top-6 hidden font-data text-[10px] uppercase tracking-[0.28em] text-slate-500 sm:block"
+        >
+          SECTOR 00 // GALACTIC ATLAS
+        </div>
 
         <div className="absolute right-6 top-6 z-50 flex items-center gap-2">
           {phase === 'settled' && !reduced && (

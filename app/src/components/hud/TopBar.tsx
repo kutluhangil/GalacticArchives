@@ -12,6 +12,7 @@ import { useFavorites, useRecents, useSavedTours } from '../../hooks/useCollecti
 import { toggleSavedTour } from '../../lib/collections'
 import { useFlyTo } from '../useFlyTo'
 import { sfx } from '../../lib/audio'
+import HudIcon, { type HudIconName } from '../HudIcon'
 
 // The five tool panels are only ever reached from the menu below, and the top
 // bar rides along on every route — importing them eagerly put roughly a
@@ -30,45 +31,51 @@ const BountyBoard = lazy(() => import('../BountyBoard'))
  */
 /** the names come from the shared section table, so the menu and the tab title
  *  cannot drift apart */
-const ARCHIVE_ROUTES = [
+const ARCHIVE_ROUTES: readonly {
+  path: string
+  icon: HudIconName
+  blurb: { tr: string; en: string }
+}[] = [
   {
     path: '/holocron',
-    icon: '◈',
+    icon: 'holocron',
     blurb: { tr: 'Ansiklopedi: karakterler, gemiler, türler', en: 'Encyclopedia: characters, ships, species' },
   },
   {
     path: '/compare',
-    icon: '⚖',
+    icon: 'compare',
     blurb: { tr: 'Gezegenleri, sistemleri ve gemileri kıyasla', en: 'Compare worlds, systems, and ships' },
   },
   {
     path: '/timeline',
-    icon: '📜',
+    icon: 'timeline',
     blurb: { tr: 'Kanon olayları sırasıyla', en: 'Canon events in order' },
   },
   {
     path: '/force',
-    icon: '⚡',
+    icon: 'force',
     blurb: { tr: 'Güç yetenekleri ve yolları', en: 'Force powers and their paths' },
   },
   {
     path: '/watch-guide',
-    icon: '🎬',
+    icon: 'media',
     blurb: { tr: 'Filmler ve diziler hangi sırayla', en: 'What to watch in which order' },
   },
   {
     path: '/hangar',
-    icon: '🛸',
+    icon: 'hangar',
     blurb: { tr: 'Yıldız gemileri ve planları', en: 'Starships and their blueprints' },
   },
-] as const
+]
 
 /** shared popover shell for the top-bar menus */
 function Menu({
   label,
+  icon,
   children,
 }: {
   label: string
+  icon?: HudIconName
   children: (close: () => void) => React.ReactNode
 }) {
   const [open, setOpen] = useState(false)
@@ -95,16 +102,18 @@ function Menu({
       <button
         onClick={() => setOpen((o) => !o)}
         aria-expanded={open}
-        className={`rounded border px-2 py-0.5 text-[11px] tracking-wide transition-colors ${
+        className={`flex items-center gap-1.5 rounded px-2 py-1 text-[11px] tracking-wide transition-colors ${
           open
-            ? 'border-holo-cyan/70 bg-holo-cyan/15 text-holo-cyan'
-            : 'border-white/10 bg-black/30 text-slate-300 hover:border-holo-cyan/40 hover:text-holo-cyan'
+            ? 'bg-holo-cyan/15 text-holo-cyan'
+            : 'text-slate-300 hover:bg-white/5 hover:text-holo-cyan'
         }`}
       >
-        {label} ▾
+        {icon && <HudIcon name={icon} className="h-3 w-3 opacity-80" />}
+        <span>{label}</span>
+        <HudIcon name="chevron" className={`h-3 w-3 opacity-60 transition-transform ${open ? 'rotate-180' : ''}`} />
       </button>
       {open && (
-        <div className="absolute left-0 top-7 z-30 max-h-[62vh] w-60 overflow-y-auto rounded-lg border border-holo-cyan/20 bg-panel/95 p-2 backdrop-blur-md">
+        <div className="absolute left-0 top-8 z-30 max-h-[62vh] w-64 overflow-y-auto rounded-lg border border-holo-cyan/25 bg-panel/95 p-2 shadow-2xl backdrop-blur-md">
           {children(() => setOpen(false))}
         </div>
       )}
@@ -261,16 +270,17 @@ function PlanetsDropdown() {
       <button
         onClick={() => setOpen((o) => !o)}
         aria-expanded={open}
-        className={`rounded border px-2 py-0.5 text-[11px] tracking-wide transition-colors ${
+        className={`flex items-center gap-1 rounded px-2 py-1 text-[11px] tracking-wide transition-colors ${
           open
-            ? 'border-holo-cyan/70 bg-holo-cyan/15 text-holo-cyan'
-            : 'border-white/10 bg-black/30 text-slate-300 hover:border-holo-cyan/40 hover:text-holo-cyan'
+            ? 'bg-holo-cyan/15 text-holo-cyan'
+            : 'text-slate-300 hover:bg-white/5 hover:text-holo-cyan'
         }`}
       >
-        {t('planets', lang)} ▾
+        <span>{t('planets', lang)}</span>
+        <HudIcon name="chevron" className={`h-3 w-3 opacity-60 transition-transform ${open ? 'rotate-180' : ''}`} />
       </button>
       {open && (
-        <div className="absolute left-0 top-7 z-30 max-h-[62vh] w-60 overflow-y-auto rounded-lg border border-holo-cyan/20 bg-panel/95 p-2 backdrop-blur-md">
+        <div className="absolute left-0 top-8 z-30 max-h-[62vh] w-60 overflow-y-auto rounded-lg border border-holo-cyan/25 bg-panel/95 p-2 shadow-2xl backdrop-blur-md">
           {regions.map((region) => {
             const members = planets.filter(
               (p) => p.region === region.id && (legends || p.continuity !== 'legends'),
@@ -332,18 +342,19 @@ export default function TopBar() {
           setMobileMenuOpen(false)
           jump('/galaxy')
         }}
-        className={`rounded border px-2 py-0.5 text-[11px] tracking-wide transition-colors ${
+        className={`flex items-center gap-1.5 rounded px-2 py-1 text-[11px] tracking-wide transition-colors ${
           location.pathname === '/galaxy'
-            ? 'border-holo-cyan/60 bg-holo-cyan/15 text-holo-cyan'
-            : 'border-white/10 bg-black/30 text-slate-300 hover:border-holo-cyan/40 hover:text-holo-cyan'
+            ? 'bg-holo-cyan/15 text-holo-cyan'
+            : 'text-slate-300 hover:bg-white/5 hover:text-holo-cyan'
         }`}
       >
-        ◉ {t('galaxy', lang)}
+        <HudIcon name="galaxy" className="h-3.5 w-3.5" />
+        <span>{t('galaxy', lang)}</span>
       </button>
       <PlanetsDropdown />
       <CollectionsMenu />
       <ToursMenu />
-      <Menu label={`📜 ${lang === 'tr' ? 'Arşiv' : 'Archive'}`}>
+      <Menu label={lang === 'tr' ? 'Arşiv' : 'Archive'} icon="archive">
         {(close) =>
           ARCHIVE_ROUTES.map((entry) => (
             <button
@@ -354,66 +365,67 @@ export default function TopBar() {
                 sfx.playHover()
                 navigate(entry.path)
               }}
-              className="block w-full rounded px-2 py-1.5 text-left transition-colors hover:bg-white/5"
+              className="flex w-full items-start gap-2.5 rounded px-2 py-1.5 text-left transition-colors hover:bg-white/5"
             >
-              <span className="block text-[12px] text-slate-200">
-                {entry.icon} {sectionName(entry.path, lang)}
-              </span>
-              <span className="block text-[10.5px] leading-snug text-slate-400">
-                {entry.blurb[lang]}
+              <HudIcon name={entry.icon} className="mt-0.5 h-3.5 w-3.5 text-holo-cyan/80" />
+              <span className="min-w-0 flex-1">
+                <span className="block text-[12px] text-slate-200">{sectionName(entry.path, lang)}</span>
+                <span className="block text-[10.5px] leading-snug text-slate-400">
+                  {entry.blurb[lang]}
+                </span>
               </span>
             </button>
           ))
         }
       </Menu>
-      <Menu label={`🛠 ${lang === 'tr' ? 'Araçlar' : 'Tools'}`}>
+      <Menu label={lang === 'tr' ? 'Araçlar' : 'Tools'} icon="tools">
         {(close) =>
           (
             [
               {
-                icon: '🚀',
+                icon: 'hyperspace' as HudIconName,
                 label: { tr: 'Hiperuzay', en: 'Hyperspace' },
                 blurb: { tr: 'Sıçrama süresi hesapla', en: 'Plot a jump and its duration' },
                 open: () => setHyperspaceOpen(true),
                 sound: () => sfx.playSelect(),
               },
               {
-                icon: '⚔️',
+                icon: 'lightsaber' as HudIconName,
                 label: { tr: 'Işın Kılıçları', en: 'Lightsabers' },
                 blurb: { tr: 'Kristal ve kabza odası', en: 'The crystal and hilt chamber' },
                 open: () => setLightsabersOpen(true),
                 sound: () => sfx.playSelect(),
               },
               {
-                icon: '📻',
+                icon: 'radio' as HudIconName,
                 label: { tr: 'Telsizler', en: 'Transmissions' },
                 blurb: { tr: 'Kayıtlı galaktik yayınlar', en: 'Recorded galactic broadcasts' },
                 open: () => setTransmissionsOpen(true),
                 sound: () => sfx.playTransmission(),
               },
               {
-                icon: '🔤',
+                icon: 'aurebesh' as HudIconName,
                 label: { tr: 'Aurebesh', en: 'Aurebesh' },
                 blurb: { tr: 'Yazıyı Aurebesh’e çevir', en: 'Transliterate into Aurebesh' },
                 open: () => setTranslatorOpen(true),
                 sound: () => sfx.playSelect(),
               },
               {
-                icon: '🪪',
+                icon: 'badge' as HudIconName,
                 label: { tr: 'Holo-Kimlik', en: 'Holo-ID' },
                 blurb: { tr: 'Kendine galaktik kimlik üret', en: 'Generate a galactic identity' },
                 open: () => setIdGenOpen(true),
                 sound: () => sfx.playSelect(),
               },
               {
-                icon: '🎯',
+                icon: 'bounty' as HudIconName,
                 label: { tr: 'Ödül Panosu', en: 'Bounty Board' },
                 blurb: { tr: 'Loncanın kanon sözleşmeleri', en: 'Canon contracts from the Guild' },
                 open: () => setBountiesOpen(true),
                 sound: () => sfx.playSelect(),
               },
               {
-                icon: '🎴',
+                icon: 'sabacc' as HudIconName,
                 label: { tr: 'Sabacc', en: 'Sabacc' },
                 blurb: { tr: 'Krupiye droide karşı Corellian Spike', en: 'Corellian Spike against the dealer droid' },
                 open: () => setSabaccOpen(true),
@@ -429,13 +441,14 @@ export default function TopBar() {
                 tool.sound()
                 tool.open()
               }}
-              className="block w-full rounded px-2 py-1.5 text-left transition-colors hover:bg-white/5"
+              className="flex w-full items-start gap-2.5 rounded px-2 py-1.5 text-left transition-colors hover:bg-white/5"
             >
-              <span className="block text-[12px] text-slate-200">
-                {tool.icon} {tool.label[lang]}
-              </span>
-              <span className="block text-[10.5px] leading-snug text-slate-400">
-                {tool.blurb[lang]}
+              <HudIcon name={tool.icon} className="mt-0.5 h-3.5 w-3.5 text-holo-cyan/80" />
+              <span className="min-w-0 flex-1">
+                <span className="block text-[12px] text-slate-200">{tool.label[lang]}</span>
+                <span className="block text-[10.5px] leading-snug text-slate-400">
+                  {tool.blurb[lang]}
+                </span>
               </span>
             </button>
           ))
@@ -446,15 +459,17 @@ export default function TopBar() {
           sfx.playHover()
           setTerritory(!territory)
         }}
-        className={`rounded border px-2 py-0.5 text-[11px] tracking-wide transition-colors ${
+        className={`flex items-center gap-1.5 rounded px-2 py-1 text-[11px] tracking-wide transition-colors ${
           territory
-            ? 'border-holo-cyan/60 bg-holo-cyan/15 text-holo-cyan'
-            : 'border-white/10 bg-black/30 text-slate-300 hover:border-holo-cyan/40 hover:text-holo-cyan'
+            ? 'bg-holo-cyan/15 text-holo-cyan'
+            : 'text-slate-300 hover:bg-white/5 hover:text-holo-cyan'
         }`}
         title={lang === 'tr' ? 'Galaksi Nüfuz Haritası' : 'Territory Overlay'}
       >
-        🗺️ {lang === 'tr' ? 'Nüfuz' : 'Territory'}
+        <HudIcon name="territory" className="h-3.5 w-3.5 opacity-80" />
+        <span>{lang === 'tr' ? 'Nüfuz' : 'Territory'}</span>
       </button>
+      <span className="mx-0.5 hidden h-4 w-px bg-white/10 md:inline-block" aria-hidden />
       <button
         type="button"
         onClick={() => {
@@ -463,13 +478,11 @@ export default function TopBar() {
           window.dispatchEvent(new Event(OPEN_PALETTE_EVENT))
         }}
         aria-label={lang === 'tr' ? 'Hızlı Ara' : 'Quick Search'}
-        className="group flex cursor-pointer items-center gap-2 rounded border border-white/15 bg-black/50 px-3 py-1 text-[11px] tracking-wide text-slate-300 transition-all hover:border-holo-cyan/60 hover:bg-black/70 hover:shadow-[0_0_12px_rgba(102,217,255,0.2)]"
+        className="group flex cursor-pointer items-center gap-1.5 rounded px-2 py-1 text-[11px] tracking-wide text-slate-400 transition-colors hover:bg-white/5 hover:text-holo-cyan"
       >
-        <span className="text-holo-cyan/80 group-hover:text-holo-cyan">🔍</span>
-        <span className="w-28 truncate text-left text-slate-400 group-hover:text-slate-200">
-          {lang === 'tr' ? 'Hızlı Ara...' : 'Quick Search...'}
-        </span>
-        <kbd className="rounded bg-white/10 px-1.5 py-0.5 font-hud text-[9px] uppercase tracking-wider text-slate-400 group-hover:text-holo-cyan">
+        <HudIcon name="search" className="h-3.5 w-3.5 text-holo-cyan/80 group-hover:text-holo-cyan" />
+        <span className="hidden xl:inline">{lang === 'tr' ? 'Ara' : 'Search'}</span>
+        <kbd className="rounded border border-white/10 bg-black/40 px-1 py-0.5 font-hud text-[9px] uppercase tracking-wider text-slate-400 group-hover:border-holo-cyan/40 group-hover:text-holo-cyan">
           ⌘K
         </kbd>
       </button>
@@ -478,7 +491,7 @@ export default function TopBar() {
 
   return (
     <header
-      className={`pointer-events-none absolute inset-x-0 top-0 z-20 flex flex-wrap items-start justify-between gap-2 p-3 sm:p-4 ${
+      className={`pointer-events-none absolute inset-x-0 top-0 z-20 flex flex-wrap items-center justify-between gap-2 px-3 py-2.5 sm:px-4 ${
         isTauri ? 'pl-20 pt-2' : ''
       }`}
     >
@@ -494,21 +507,23 @@ export default function TopBar() {
         )}
       </Suspense>
 
-      <div className="pointer-events-auto flex items-center gap-2 md:block">
+      <div className="pointer-events-auto flex flex-wrap items-center gap-2.5">
         <button
           onClick={() => {
             sfx.playHover()
             navigate('/galaxy')
           }}
-          className="font-display text-base font-bold tracking-[0.28em] text-star-gold drop-shadow-[0_0_12px_rgba(255,232,31,0.35)] sm:text-lg sm:tracking-[0.35em]"
+          className="font-display text-sm font-bold tracking-[0.28em] text-star-gold drop-shadow-[0_0_12px_rgba(255,232,31,0.3)] sm:text-[15px] sm:tracking-[0.32em]"
         >
           {t('brand', lang)}
         </button>
-        <nav className="mt-2 hidden flex-wrap gap-1 md:flex">{navItems}</nav>
+        <nav className="hidden items-center gap-0.5 rounded-lg border border-white/10 bg-panel/80 px-1 py-0.5 backdrop-blur-md md:flex">
+          {navItems}
+        </nav>
       </div>
 
-      <div className="pointer-events-auto flex items-center justify-end gap-1.5 sm:gap-2">
-        <div className="hidden max-w-full shrink overflow-x-auto rounded border border-white/10 bg-black/30 p-0.5 sm:flex">
+      <div className="pointer-events-auto flex items-center justify-end gap-1.5">
+        <div className="hidden max-w-full shrink overflow-x-auto rounded-lg border border-white/10 bg-panel/80 p-0.5 backdrop-blur-md sm:flex">
           {shownEras.map((e) => (
             <button
               key={e.id}
@@ -517,7 +532,7 @@ export default function TopBar() {
                 sfx.playHover()
                 setEra(e.id)
               }}
-              className={`shrink-0 whitespace-nowrap rounded px-2 py-0.5 text-[11px] transition-colors ${
+              className={`shrink-0 whitespace-nowrap rounded px-2 py-1 text-[11px] transition-colors ${
                 era === e.id ? 'bg-star-gold/20 text-star-gold' : 'text-slate-400 hover:text-slate-200'
               }`}
             >
@@ -532,9 +547,9 @@ export default function TopBar() {
             window.dispatchEvent(new Event(OPEN_PALETTE_EVENT))
           }}
           aria-label={lang === 'tr' ? 'Hızlı Ara' : 'Quick Search'}
-          className="rounded border border-white/15 bg-black/40 px-2 py-0.5 text-[11px] text-slate-300 hover:border-holo-cyan/50 hover:text-holo-cyan md:hidden"
+          className="rounded-lg border border-white/12 bg-panel/80 p-1.5 text-slate-300 backdrop-blur-md hover:border-holo-cyan/50 hover:text-holo-cyan md:hidden"
         >
-          🔍
+          <HudIcon name="search" className="h-3.5 w-3.5" />
         </button>
         <SettingsMenu />
         <button
@@ -542,7 +557,7 @@ export default function TopBar() {
             sfx.playHover()
             setLang(lang === 'tr' ? 'en' : 'tr')
           }}
-          className="rounded border border-white/10 bg-black/30 px-2 py-0.5 text-[11px] font-semibold tracking-wider text-slate-200 hover:text-holo-cyan"
+          className="rounded-lg border border-white/10 bg-panel/80 px-2 py-1 text-[11px] font-semibold tracking-wider text-slate-200 backdrop-blur-md hover:border-holo-cyan/40 hover:text-holo-cyan"
         >
           {lang === 'tr' ? 'EN' : 'TR'}
         </button>
@@ -551,7 +566,7 @@ export default function TopBar() {
           onClick={() => setMobileMenuOpen((v) => !v)}
           aria-expanded={mobileMenuOpen}
           aria-label={lang === 'tr' ? 'Menü' : 'Menu'}
-          className="rounded border border-white/15 bg-black/40 px-2 py-0.5 text-[12px] text-slate-200 hover:border-holo-cyan/50 hover:text-holo-cyan md:hidden"
+          className="rounded-lg border border-white/12 bg-panel/80 px-2 py-1 text-[12px] text-slate-200 backdrop-blur-md hover:border-holo-cyan/50 hover:text-holo-cyan md:hidden"
         >
           {mobileMenuOpen ? '✕' : '☰'}
         </button>

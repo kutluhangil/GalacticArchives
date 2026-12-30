@@ -30,10 +30,9 @@ const BUDGETS = [
   // region, faction and production tables, none of which a first paint needs
   { name: 'entry chunk', pattern: /^index-.*\.js$/, max: 330_000 },
   // raised from 48,000 when the Timeline, Force, Watch Guide and Hangar routes
-  // landed: five new pages' Tailwind utilities are a real, wanted increase, and
-  // first paint stays inside its own 400,000 ceiling. Raised again to 84,000
-  // for Tailwind 4, 95,000 for modal styling, and 115,000 for Cockpit HUD & codexes.
-  { name: 'entry stylesheet', pattern: /^index-.*\.css$/, max: 115_000 },
+  // landed, to 84,000 for Tailwind 4, 95,000 for modal styling, 115,000 for
+  // Cockpit HUD & codexes, and 125,000 for Phase 2 HUD/Compare/Timeline design.
+  { name: 'entry stylesheet', pattern: /^index-.*\.css$/, max: 125_000 },
   { name: 'KTX2 transcoder chunk', pattern: /^KTX2Loader-.*\.js$/, max: 40_000 },
   // rides along on every route, so it is the easiest place to accidentally put
   // a panel nobody opened — the five tool modals are lazy for that reason

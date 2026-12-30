@@ -2,6 +2,20 @@
 
 ## 2026-12-30
 
+- **Phase 2 graphic design & UI cohesion:** replaced OS emojis across `TopBar`,
+  `HolocronChrome`, `Hangar`, `Holocron`, `PlanetPanel`, and `Timeline` with a unified
+  monochrome geometric SVG icon set (`HudIcon.tsx`). Replaced raw browser `<select>`
+  chrome in `Holocron`, `Compare`, and `RoutePlanner` with `HudSelect` (keeping native
+  `combobox` semantics). Consolidated `TopBar` into a single-row matte-glass HUD rail
+  aligned with `HolocronChrome`. Added an orbital telemetry KPI strip and faction accent
+  bar to `PlanetPanel`, redesigned `/compare`'s true-scale diameter display with real
+  circular planet-card textures and architectural dimension brackets, upgraded
+  `ShipBlueprint` into a gridded engineering schematic with LOA dimension lines, added
+  coordinate/archetype dossier stamps to `Holocron` world cards, differentiated `Timeline`
+  event categories with left accents and color-coded badges, and added a holographic
+  observatory reticle + nebula glow to `Landing`. Raised `entry stylesheet` budget from
+  115k to 125k (`first paint` stays at 437k / 450k).
+
 - **Phase 1 render pipeline upgrade:** enabled `ACESFilmicToneMapping` (exposure 1.12),
   WebGL2 4× MSAA `HalfFloatType` render targets on `EffectComposer` (high tier), a
   procedural deep-space `PMREMGenerator` environment map for metallic PBR ships/satellites/
