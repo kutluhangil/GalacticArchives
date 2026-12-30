@@ -101,6 +101,9 @@ export abstract class EngineBase {
   protected timedMats: THREE.ShaderMaterial[] = []
   protected reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches
   protected quality = qualitySettings()
+  /** Subclasses with PBR materials (ships, moons, Ringworld) use the PMREM
+   *  deep-space environment; pure shader scenes like GalaxyEngine skip it. */
+  protected needsEnvironment = true
   private flight?: {
     getTarget: () => THREE.Vector3
     from: THREE.Vector3
@@ -164,7 +167,7 @@ export abstract class EngineBase {
     this.canvas.addEventListener('webglcontextlost', this.contextLostHandler)
     this.canvas.addEventListener('webglcontextrestored', this.contextRestoredHandler)
 
-    this.buildSpaceEnvironment()
+    if (this.needsEnvironment) this.buildSpaceEnvironment()
 
     const size = new THREE.Vector2()
     this.renderer.getSize(size)

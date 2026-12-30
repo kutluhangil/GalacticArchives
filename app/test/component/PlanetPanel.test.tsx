@@ -149,10 +149,15 @@ describe('destruction notice', () => {
     expect(screen.getByText(/0 BBY — Death Star superlaser/)).toBeInTheDocument()
   })
 
-  it('is absent in the eras before it', () => {
+  it('surfaces an interactive era-shift switcher on worlds that transform across eras', async () => {
+    const user = userEvent.setup()
     useApp.setState({ era: 'clone-wars' })
     renderPanel(alderaanLike)
+    expect(screen.getByText(t('eraShiftNotice', 'en'))).toBeInTheDocument()
     expect(screen.queryByText(/0 BBY/)).not.toBeInTheDocument()
+
+    await user.click(screen.getByRole('button', { name: 'Empire' }))
+    expect(useApp.getState().era).toBe('empire')
   })
 })
 

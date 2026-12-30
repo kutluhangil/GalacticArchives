@@ -25,6 +25,31 @@ const COURSE_COLOR = '#ffe81f'
 /** how far the rest of the network steps back while one lane is selected */
 const SELECTED_LANE_DIM = 0.15
 
+/** Traveling energy pulse along a hyperlane or plotted course tube (uv.x runs 0..1 along length). */
+const HYPERSPACE_PULSE_VERT = /* glsl */ `
+varying vec2 vUv;
+void main() {
+  vUv = uv;
+  gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0);
+}
+`
+
+const HYPERSPACE_PULSE_FRAG = /* glsl */ `
+uniform float uTime;
+uniform float uOpacity;
+uniform vec3 uColor;
+varying vec2 vUv;
+void main() {
+  // two traveling wave fronts streaming from departure (0) toward destination (1)
+  float w1 = pow(0.5 + 0.5 * sin((vUv.x * 18.0 - uTime * 3.8) * 3.14159), 6.0);
+  float w2 = pow(0.5 + 0.5 * sin((vUv.x * 6.0 - uTime * 1.9 + 1.1) * 3.14159), 4.0);
+  float pulse = max(w1 * 0.9, w2 * 0.55);
+  vec3 col = mix(uColor, vec3(1.0, 0.99, 0.94), pulse * 0.72);
+  float alpha = (0.48 + pulse * 0.52) * uOpacity;
+  gl_FragColor = vec4(col * (1.0 + pulse * 0.65), alpha);
+}
+`
+
 export interface GalaxyNode {
   id: string
   name: string
@@ -187,6 +212,7 @@ function makeBrokenRingTexture(): THREE.CanvasTexture {
 }
 
 export class GalaxyEngine extends EngineBase {
+  protected override needsEnvironment = false
   private nodes: GalaxyNode[] = []
   private nodeSprites = new Map<string, THREE.Sprite>()
   private nodeGlobes = new Map<string, THREE.Mesh>()
@@ -217,11 +243,14 @@ export class GalaxyEngine extends EngineBase {
   /** the charted hyperlane network, and the course plotted across it */
   private laneGroup = new THREE.Group()
   private laneMats: THREE.Material[] = []
+  private laneDefs = new Map<string, GalaxyLane>()
   /** invisible tubes along each lane: a line is too thin to hit, especially
    *  under a finger, so the pickable lane is a volume around the drawn one */
   private laneHits: THREE.Mesh[] = []
   private selectedLane: string | null = null
+  private selectedPulseGroup = new THREE.Group()
   private courseGroup = new THREE.Group()
+  private pulseMats: THREE.ShaderMaterial[] = []
   /** lanes step back while a course is plotted, so the course reads as the
    *  answer rather than as one more line in the network */
   private courseDim = 1
@@ -251,6 +280,7 @@ export class GalaxyEngine extends EngineBase {
     this.buildDisk()
     this.buildRegionRings()
     this.scene.add(this.laneGroup)
+    this.scene.add(this.selectedPulseGroup)
     this.scene.add(this.courseGroup)
     this.buildNodes()
     this.buildComet()
@@ -302,8 +332,10 @@ export class GalaxyEngine extends EngineBase {
     this.disposeGroup(this.laneGroup)
     this.laneMats = []
     this.laneHits = []
+    this.laneDefs.clear()
     for (const lane of lanes) {
       if (lane.points.length < 2) continue
+      this.laneDefs.set(lane.id, lane)
       const geo = new THREE.BufferGeometry().setFromPoints(this.laneCurve(lane.points, LANE_Y))
       const mat = new THREE.LineBasicMaterial({
         color: new THREE.Color(lane.color),
@@ -354,15 +386,47 @@ export class GalaxyEngine extends EngineBase {
 
   setLanesVisible(visible: boolean) {
     this.laneGroup.visible = visible
+    this.selectedPulseGroup.visible = visible && this.diskFade > 0.01
   }
 
-  /** Bring one lane forward and step the rest back. Passing null clears it. */
+  private makePulseMaterial(color: string, baseOpacity: number): THREE.ShaderMaterial {
+    const mat = new THREE.ShaderMaterial({
+      vertexShader: HYPERSPACE_PULSE_VERT,
+      fragmentShader: HYPERSPACE_PULSE_FRAG,
+      uniforms: {
+        uTime: { value: this.wallSec },
+        uOpacity: { value: baseOpacity * this.diskFade },
+        uColor: { value: new THREE.Color(color) },
+      },
+      transparent: true,
+      depthWrite: false,
+      depthTest: false,
+      blending: THREE.AdditiveBlending,
+    })
+    mat.userData.baseOpacity = baseOpacity
+    this.timedMats.push(mat)
+    this.pulseMats.push(mat)
+    return mat
+  }
+
+  /** Bring one lane forward with an animated pulse and step the rest back. Passing null clears it. */
   setSelectedLane(routeId: string | null) {
     this.selectedLane = routeId
+    this.disposeGroup(this.selectedPulseGroup)
+    if (routeId) {
+      const lane = this.laneDefs.get(routeId)
+      if (lane && lane.points.length >= 2) {
+        const path = this.laneCurve(lane.points, LANE_Y + 0.06)
+        const geo = new THREE.TubeGeometry(new THREE.CatmullRomCurve3(path), path.length, 0.12, 6, false)
+        const pulse = new THREE.Mesh(geo, this.makePulseMaterial(lane.color, 0.85))
+        pulse.renderOrder = 5
+        this.selectedPulseGroup.add(pulse)
+      }
+    }
     this.applyDiskFade()
   }
 
-  /** Highlight one plotted course over the lanes. Passing null clears it. */
+  /** Highlight one plotted course over the lanes with a traveling light pulse. Passing null clears it. */
   setCourse(points: { x: number; z: number }[] | null) {
     this.disposeGroup(this.courseGroup)
     this.courseDim = points && points.length >= 2 ? 0.35 : 1
@@ -372,19 +436,7 @@ export class GalaxyEngine extends EngineBase {
     // a tube, not a line: line width is not portable across platforms, and the
     // plotted course is the one thing on the map that has to stand out
     const geo = new THREE.TubeGeometry(new THREE.CatmullRomCurve3(path), path.length, 0.2, 6, false)
-    const course = new THREE.Mesh(
-      geo,
-      new THREE.MeshBasicMaterial({
-        color: new THREE.Color(COURSE_COLOR),
-        transparent: true,
-        opacity: 0.95,
-        depthWrite: false,
-        // drawn over everything: a course that disappears behind the core glow
-        // is not an answer to "how do I get there"
-        depthTest: false,
-        blending: THREE.AdditiveBlending,
-      }),
-    )
+    const course = new THREE.Mesh(geo, this.makePulseMaterial(COURSE_COLOR, 0.96))
     course.renderOrder = 6
     this.courseGroup.add(course)
   }
@@ -405,8 +457,14 @@ export class GalaxyEngine extends EngineBase {
       const drawn = child as THREE.Mesh | THREE.Line | THREE.Points
       drawn.geometry?.dispose()
       const mat = drawn.material
-      if (Array.isArray(mat)) for (const m of mat) m.dispose()
-      else mat?.dispose()
+      const mats = Array.isArray(mat) ? mat : mat ? [mat] : []
+      for (const m of mats) {
+        if (m instanceof THREE.ShaderMaterial) {
+          this.timedMats = this.timedMats.filter((item) => item !== m)
+          this.pulseMats = this.pulseMats.filter((item) => item !== m)
+        }
+        m.dispose()
+      }
     }
   }
 
@@ -448,6 +506,10 @@ export class GalaxyEngine extends EngineBase {
         this.selectedLane && mat.userData.routeId !== this.selectedLane ? SELECTED_LANE_DIM : 1
       mat.opacity = (mat.userData.baseOpacity as number) * this.diskFade * this.courseDim * off
     }
+    for (const mat of this.pulseMats) {
+      mat.uniforms.uOpacity.value = (mat.userData.baseOpacity as number) * this.diskFade
+    }
+    this.selectedPulseGroup.visible = this.laneGroup.visible && this.diskFade > 0.01
     this.courseGroup.visible = this.diskFade > 0.01
   }
 
@@ -749,6 +811,51 @@ export class GalaxyEngine extends EngineBase {
         new THREE.LineBasicMaterial({ color: 0x3a3450, transparent: true, opacity: 0.7 }),
       ),
     )
+
+    // Subtle astrogation compass spokes + outer rim degree ticks
+    const spokePositions: number[] = []
+    const innerR = 0.2 * GALAXY_R
+    const outerR = 0.9 * GALAXY_R
+    for (let i = 0; i < 12; i++) {
+      const a = (i / 12) * Math.PI * 2
+      spokePositions.push(
+        Math.cos(a) * innerR,
+        0.015,
+        Math.sin(a) * innerR,
+        Math.cos(a) * outerR,
+        0.015,
+        Math.sin(a) * outerR,
+      )
+    }
+    const tickPositions: number[] = []
+    for (let i = 0; i < 36; i++) {
+      const a = (i / 36) * Math.PI * 2
+      const len = i % 3 === 0 ? 0.032 : 0.016
+      tickPositions.push(
+        Math.cos(a) * outerR,
+        0.02,
+        Math.sin(a) * outerR,
+        Math.cos(a) * (outerR + GALAXY_R * len),
+        0.02,
+        Math.sin(a) * (outerR + GALAXY_R * len),
+      )
+    }
+    const spokeGeo = new THREE.BufferGeometry()
+    spokeGeo.setAttribute('position', new THREE.Float32BufferAttribute(spokePositions, 3))
+    this.scene.add(
+      new THREE.LineSegments(
+        spokeGeo,
+        new THREE.LineBasicMaterial({ color: 0x263549, transparent: true, opacity: 0.22 }),
+      ),
+    )
+    const tickGeo = new THREE.BufferGeometry()
+    tickGeo.setAttribute('position', new THREE.Float32BufferAttribute(tickPositions, 3))
+    this.scene.add(
+      new THREE.LineSegments(
+        tickGeo,
+        new THREE.LineBasicMaterial({ color: 0x45607d, transparent: true, opacity: 0.45 }),
+      ),
+    )
   }
 
   private buildNodes() {
@@ -944,6 +1051,7 @@ export class GalaxyEngine extends EngineBase {
     this.canvas.removeEventListener('pointerup', this.onPointerUp)
     this.canvas.removeEventListener('pointermove', this.onPointerMove)
     this.disposeGroup(this.laneGroup)
+    this.disposeGroup(this.selectedPulseGroup)
     this.disposeGroup(this.courseGroup)
     super.dispose()
   }

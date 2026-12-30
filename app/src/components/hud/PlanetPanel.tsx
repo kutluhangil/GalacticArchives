@@ -5,9 +5,9 @@ import { toggleFavorite } from '../../lib/collections'
 import { useFavorites } from '../../hooks/useCollections'
 import type { CelestialBody } from '../../types/lore'
 import { useApp } from '../../state/app'
-import { destroyedInEra, L, LL, factionById, mediaById, regions, type Lang } from '../../lib/lore'
+import { destroyedInEra, eras, L, LL, factionById, mediaById, regions, stationsForHost, type Lang } from '../../lib/lore'
 import { provenance, sourceFor, type TrackedField } from '../../lib/sources'
-import { t } from '../../lib/ui-strings'
+import { ERA_SHORT, t } from '../../lib/ui-strings'
 import { getPlanetRotationHours, getPlanetOrbitalDays } from '../../data/planet-rotations'
 import HudIcon from '../HudIcon'
 
@@ -81,7 +81,7 @@ function FactRow({
 }
 
 export default function PlanetPanel({ body }: { body: CelestialBody }) {
-  const { lang, era } = useApp()
+  const { lang, era, setEra, legends } = useApp()
   const starred = useFavorites().includes(body.id)
   const [factIdx, setFactIdx] = useState(0)
   const [collapsed, setCollapsed] = useState(false)
@@ -89,6 +89,22 @@ export default function PlanetPanel({ body }: { body: CelestialBody }) {
   const faction = factionById(body.affiliationsByEra?.[era])
   const destroyed = destroyedInEra(body, era)
   const source = sourceFor(body.id)
+
+  const shiftEras = useMemo(() => {
+    const shown = eras.filter((e) => e.id !== 'old-republic' || legends)
+    const hasTransformation =
+      Boolean(body.destruction) ||
+      Boolean(body.renderRecipe.variantsByEra && Object.keys(body.renderRecipe.variantsByEra).length > 0) ||
+      shown.some((e) => stationsForHost(body.id, e.id).length > 0)
+    if (!hasTransformation) return []
+    return shown.map((e) => ({
+      id: e.id,
+      shifted:
+        destroyedInEra(body, e.id) ||
+        Boolean(body.renderRecipe.variantsByEra?.[e.id]) ||
+        stationsForHost(body.id, e.id).length > 0,
+    }))
+  }, [body, legends])
 
   const appearanceTitles = useMemo(
     () =>
@@ -170,6 +186,38 @@ export default function PlanetPanel({ body }: { body: CelestialBody }) {
       {destroyed && body.destruction && (
         <div className="mb-3 rounded border border-sith-red/40 bg-sith-red/10 px-2.5 py-1.5 text-[11px] text-red-300">
           ⚠ {body.destruction.yearLabel} — {L(body.destruction.by, lang)}
+        </div>
+      )}
+
+      {shiftEras.length > 0 && (
+        <div className="mb-3 rounded border border-star-gold/25 bg-star-gold/5 p-2">
+          <div className="mb-1.5 flex items-center gap-1.5 font-hud text-[9.5px] uppercase tracking-[0.22em] text-star-gold/90">
+            <HudIcon name="sparkle" className="h-3 w-3" />
+            <span>{t('eraShiftNotice', lang)}</span>
+          </div>
+          <div className="flex flex-wrap gap-1">
+            {shiftEras.map((item) => (
+              <button
+                key={item.id}
+                type="button"
+                onClick={() => setEra(item.id)}
+                aria-pressed={era === item.id}
+                className={`inline-flex items-center gap-1.5 rounded border px-2 py-0.5 font-hud text-[10px] tracking-wide transition-colors ${
+                  era === item.id
+                    ? 'border-star-gold/60 bg-star-gold/20 text-star-gold'
+                    : 'border-white/10 bg-black/35 text-slate-400 hover:border-white/25 hover:text-slate-200'
+                }`}
+              >
+                <span
+                  aria-hidden
+                  className={`h-1.5 w-1.5 rounded-full ${
+                    item.shifted ? 'bg-sith-red' : 'bg-holo-cyan/70'
+                  }`}
+                />
+                <span>{ERA_SHORT[item.id][lang]}</span>
+              </button>
+            ))}
+          </div>
         </div>
       )}
 

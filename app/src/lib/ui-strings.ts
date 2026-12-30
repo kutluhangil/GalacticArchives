@@ -261,6 +261,13 @@ const STRINGS = {
   },
   laneSource: { en: 'Lane article', tr: 'Hat makalesi' },
 
+  // photo / cinematic mode & era shifts
+  photoMode: { en: 'Photo mode', tr: 'Fotoğraf modu' },
+  exitPhotoMode: { en: 'Show HUD', tr: 'HUD göster' },
+  sunAngle: { en: 'Sun angle', tr: 'Güneş açısı' },
+  saveWallpaper: { en: 'Save PNG', tr: 'PNG indir' },
+  eraShiftNotice: { en: 'This world changes across eras', tr: 'Bu dünyada çağ değişimi var' },
+
   // easter eggs
   kesselRun: { en: 'Kessel Run', tr: 'Kessel Koşusu' },
   kesselStart: { en: 'Start the run', tr: 'Koşuyu başlat' },

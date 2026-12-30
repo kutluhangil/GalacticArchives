@@ -79,6 +79,10 @@ export class PlanetEngine extends EngineBase {
   private moonOrbiters: { obj: THREE.Object3D; radius: number; periodDays: number; phase: number; size: number }[] = []
   private flare: { sprite: THREE.Sprite; along: number; size: number; aspect?: number; opacity: number }[] = []
   private sunDirs: { dir: THREE.Vector3; color: THREE.Color }[] = []
+  private baseSunDirs: THREE.Vector3[] = []
+  private sunSprites: THREE.Sprite[] = []
+  private sunDirLight?: THREE.DirectionalLight
+  private sunSyncedMats: THREE.ShaderMaterial[] = []
   private poiLocal: { id: string; pos: THREE.Vector3 }[] = []
   private poiCb?: (p: PoiScreenPos[]) => void
   private rotationHours = 24
@@ -91,6 +95,17 @@ export class PlanetEngine extends EngineBase {
   private introStart = -1
   private departStart = -1
   private departFromDist = CAM_NEAR
+  private poiFocus?: {
+    poiId: string
+    fromDir: THREE.Vector3
+    fromDist: number
+    toDist: number
+    start: number
+    ms: number
+  }
+  private onUserPointerDown = () => {
+    this.poiFocus = undefined
+  }
 
   constructor(canvas: HTMLCanvasElement, cb: PlanetCallbacks) {
     super(canvas, cb)
@@ -119,6 +134,7 @@ export class PlanetEngine extends EngineBase {
     }
 
     this.buildFlare()
+    this.canvas.addEventListener('pointerdown', this.onUserPointerDown)
     if (!this.reducedMotion) this.introStart = performance.now()
     this.start()
   }
@@ -126,7 +142,60 @@ export class PlanetEngine extends EngineBase {
   override resetView() {
     this.introStart = -1
     this.departStart = -1
+    this.poiFocus = undefined
+    this.setSunAngleDeg(0)
     super.resetView(CAM_DIR.clone().multiplyScalar(CAM_NEAR), new THREE.Vector3())
+  }
+
+  /** Rotate the system's sun direction(s) around the vertical axis so the
+   *  visitor can sweep the day/night terminator live in Photo Mode. */
+  setSunAngleDeg(deg: number) {
+    if (!this.baseSunDirs.length) return
+    const rad = THREE.MathUtils.degToRad(deg)
+    const up = new THREE.Vector3(0, 1, 0)
+    this.baseSunDirs.forEach((base, i) => {
+      const next = base.clone().applyAxisAngle(up, rad).normalize()
+      this.sunDirs[i].dir.copy(next)
+      if (this.sunSprites[i]) {
+        this.sunSprites[i].position.copy(next.clone().multiplyScalar(240))
+      }
+    })
+    if (this.sunDirLight && this.sunDirs[0]) {
+      this.sunDirLight.position.copy(this.sunDirs[0].dir.clone().multiplyScalar(50))
+    }
+    const s1 = this.sunDirs[0]?.dir
+    const s2 = (this.sunDirs[1] ?? this.sunDirs[0])?.dir
+    if (s1) {
+      for (const mat of this.sunSyncedMats) {
+        if (mat.uniforms.uSun1Dir) (mat.uniforms.uSun1Dir.value as THREE.Vector3).copy(s1)
+        if (s2 && mat.uniforms.uSun2Dir) (mat.uniforms.uSun2Dir.value as THREE.Vector3).copy(s2)
+      }
+    }
+  }
+
+  /** Smoothly orbit the camera to face a surface point of interest. */
+  focusPoi(poiId: string) {
+    const entry = this.poiLocal.find((p) => p.id === poiId)
+    if (!entry) return
+    this.introStart = -1
+    this.departStart = -1
+    const targetDist = 2.45
+    if (this.reducedMotion) {
+      this.planetGroup.updateMatrixWorld()
+      const worldDir = entry.pos.clone().applyMatrix4(this.planetGroup.matrixWorld).normalize()
+      this.camera.position.copy(worldDir.multiplyScalar(targetDist))
+      this.controls.target.set(0, 0, 0)
+      this.controls.update()
+      return
+    }
+    this.poiFocus = {
+      poiId,
+      fromDir: this.camera.position.clone().normalize(),
+      fromDist: this.camera.position.length(),
+      toDist: Math.min(this.camera.position.length(), targetDist),
+      start: performance.now(),
+      ms: 760,
+    }
   }
 
   /** Camera pull-back away from the world; returns its duration so the caller
@@ -148,9 +217,11 @@ export class PlanetEngine extends EngineBase {
     suns.slice(0, 2).forEach((sun, i) => {
       const angle = 0.45 + i * 0.09
       const dir = new THREE.Vector3(Math.cos(angle), 0.22 + i * 0.05, Math.sin(angle) * 0.9).normalize()
+      this.baseSunDirs.push(dir.clone())
       this.sunDirs.push({ dir, color: new THREE.Color(sun.color) })
       const sprite = this.makeSunSprite(sun.color, 26 - i * 8)
       sprite.position.copy(dir.clone().multiplyScalar(240))
+      this.sunSprites.push(sprite)
       this.scene.add(sprite)
     })
 
@@ -161,6 +232,7 @@ export class PlanetEngine extends EngineBase {
     if (this.sunDirs.length > 0) {
       const sunLight = new THREE.DirectionalLight(this.sunDirs[0].color, 2.2)
       sunLight.position.copy(this.sunDirs[0].dir.clone().multiplyScalar(50))
+      this.sunDirLight = sunLight
       this.scene.add(sunLight)
     }
   }
@@ -168,6 +240,7 @@ export class PlanetEngine extends EngineBase {
   private bodyMaterial(body: CelestialBody): THREE.ShaderMaterial {
     const mat = makeBodyMaterial(body, this.era, this.sunDirs)
     this.timedMats.push(mat)
+    this.sunSyncedMats.push(mat)
     this.loadSurfaceTextures(body.id, mat)
     return mat
   }
@@ -218,6 +291,7 @@ export class PlanetEngine extends EngineBase {
         depthWrite: false,
       })
       this.timedMats.push(atmoMat)
+      this.sunSyncedMats.push(atmoMat)
       this.planetGroup.add(new THREE.Mesh(new THREE.SphereGeometry(1.045, 64, 64), atmoMat))
     }
 
@@ -248,6 +322,7 @@ export class PlanetEngine extends EngineBase {
         depthWrite: false,
       })
       this.timedMats.push(cloudMat)
+      this.sunSyncedMats.push(cloudMat)
       this.planetGroup.add(new THREE.Mesh(new THREE.SphereGeometry(1.014, 96, 96), cloudMat))
       // the surface casts the deck's shadow from the same field
       surface.uniforms.uCloudCover.value = cloudMat.uniforms.uDensity.value
@@ -282,6 +357,7 @@ export class PlanetEngine extends EngineBase {
         side: THREE.DoubleSide,
       })
       const ring = new THREE.Mesh(ringGeo, ringMat)
+      this.sunSyncedMats.push(ringMat)
       ring.rotation.x = Math.PI / 2 + THREE.MathUtils.degToRad(tilt)
       this.scene.add(ring)
       // and the ring shadows the globe
@@ -307,6 +383,7 @@ export class PlanetEngine extends EngineBase {
       ;(m.uniforms.uSun1Color.value as THREE.Color).copy(s1.color)
     }
     this.timedMats.push(...ds.materials)
+    this.sunSyncedMats.push(...ds.materials)
     this.planetGroup.add(ds.object)
     this.scene.add(this.planetGroup)
     this.isStation = true
@@ -317,6 +394,7 @@ export class PlanetEngine extends EngineBase {
   private buildGraveyard() {
     const s1 = this.sunDirs[0]
     const field = buildAsteroidField(650, 0.7, 2.3, s1.dir, s1.color)
+    this.sunSyncedMats.push(...field.materials)
     this.scene.add(field.object)
     this.asteroidUpdate = field.update
   }
@@ -366,6 +444,7 @@ export class PlanetEngine extends EngineBase {
         ;(m.uniforms.uSun1Color.value as THREE.Color).copy(s1.color)
       }
       this.timedMats.push(...ds.materials)
+      this.sunSyncedMats.push(...ds.materials)
       this.scene.add(ds.object)
       const radius = 3.1 + i * 0.6
       this.moonOrbiters.push({
@@ -525,8 +604,24 @@ export class PlanetEngine extends EngineBase {
     this.traffic?.update(this.wallSec, ORIGIN)
     this.updateFlare()
 
-    // dive-in / depart camera animation along the current view direction
-    if (this.introStart >= 0) {
+    // smooth camera orbit to a selected POI
+    if (this.poiFocus) {
+      const entry = this.poiLocal.find((p) => p.id === this.poiFocus!.poiId)
+      if (!entry) {
+        this.poiFocus = undefined
+      } else {
+        const t = Math.min((performance.now() - this.poiFocus.start) / this.poiFocus.ms, 1)
+        const e = easeOutCubic(t)
+        this.planetGroup.updateMatrixWorld()
+        const toDir = entry.pos.clone().applyMatrix4(this.planetGroup.matrixWorld).normalize()
+        // slightly elevate above the equator if needed so framing stays balanced
+        const dir = this.poiFocus.fromDir.clone().lerp(toDir, e).normalize()
+        const dist = THREE.MathUtils.lerp(this.poiFocus.fromDist, this.poiFocus.toDist, e)
+        this.camera.position.copy(dir.multiplyScalar(dist))
+        this.camera.lookAt(0, 0, 0)
+        if (t >= 1) this.poiFocus = undefined
+      }
+    } else if (this.introStart >= 0) {
       const t = (performance.now() - this.introStart) / INTRO_MS
       if (t >= 1) {
         this.introStart = -1
@@ -559,6 +654,11 @@ export class PlanetEngine extends EngineBase {
       })
       this.poiCb(out)
     }
+  }
+
+  override dispose() {
+    this.canvas.removeEventListener('pointerdown', this.onUserPointerDown)
+    super.dispose()
   }
 }
 

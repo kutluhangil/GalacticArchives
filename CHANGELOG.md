@@ -2,6 +2,19 @@
 
 ## 2026-12-30
 
+- **Phase 3 interaction & experience:** added Photo / Cinematic Mode (`H` key or camera
+  button on `PlanetView`) that hides all HUD chrome, exposes a live Sun Angle / terminator
+  slider (`PlanetEngine.setSunAngleDeg`) updating surface, clouds, atmosphere, rings,
+  stations, and lens flare in real time, and exports a high-res PNG wallpaper stamped with
+  the world's archival metadata. Added smooth spherical camera orbit-to-POI focus
+  (`PlanetEngine.focusPoi`) with holographic leader lines when clicking surface pins or
+  opening `?poi=` deep links. Added an interactive Era Shift callout in `PlanetPanel` for
+  worlds that transform across eras (destruction, Starkiller Base, orbiting Death Stars).
+  Added animated hyperspace pulse shaders along plotted courses and selected hyperlanes,
+  astrogation compass spokes + outer rim ticks, priority-weighted label decluttering on
+  `GalaxyView`, and skipped unused PMREM setup on `GalaxyEngine` for faster map boot.
+  Refreshed `docs/screenshots/` to reflect Phases 1–3.
+
 - **Phase 2 graphic design & UI cohesion:** replaced OS emojis across `TopBar`,
   `HolocronChrome`, `Hangar`, `Holocron`, `PlanetPanel`, and `Timeline` with a unified
   monochrome geometric SVG icon set (`HudIcon.tsx`). Replaced raw browser `<select>`

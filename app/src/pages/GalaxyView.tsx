@@ -31,21 +31,47 @@ interface NodeLabel {
 }
 
 /** rough glyph metrics for the label chip, in CSS pixels */
-const CHAR_W = 6.9
-const ROW_H = 15
+const CHAR_W = 7.2
+const ROW_H = 18
 /** breathing room so two kept labels never read as one run of text */
-const GUTTER = 6
+const GUTTER = 10
+
+/** Major saga capitals & landmarks win contested label slots at wide zoom. */
+const PRIORITY_WORLDS = new Set([
+  'coruscant',
+  'tatooine',
+  'naboo',
+  'alderaan',
+  'hoth',
+  'endor',
+  'mustafar',
+  'kamino',
+  'bespin',
+  'yavin',
+  'mandalore',
+  'dagobah',
+  'kashyyyk',
+  'corellia',
+  'scarif',
+  'exegol',
+  'peridea',
+])
 
 /**
- * Greedy declutter: with 70+ worlds the labels overlap into unreadable runs, so
- * nearer worlds claim their box first and anything colliding with an already
- * placed label is dropped for that frame.
+ * Priority-aware greedy declutter: battle sites, destroyed worlds and iconic
+ * landmarks claim their label box first, then nearer worlds by depth.
  */
-function declutter(labels: NodeLabel[]): NodeLabel[] {
+function declutter(labels: NodeLabel[], battleIds: Set<string>): NodeLabel[] {
   const placed: { x0: number; x1: number; y0: number; y1: number }[] = []
   const kept: NodeLabel[] = []
-  for (const label of [...labels].filter((l) => l.visible).sort((a, b) => a.depth - b.depth)) {
-    const halfW = (label.name.length * CHAR_W) / 2 + GUTTER
+  const rank = (l: NodeLabel) =>
+    (l.destroyed ? 0 : 1) * 4 + (battleIds.has(l.id) ? 0 : 1) * 2 + (PRIORITY_WORLDS.has(l.id) ? 0 : 1)
+  const ordered = [...labels]
+    .filter((l) => l.visible)
+    .sort((a, b) => rank(a) - rank(b) || a.depth - b.depth)
+  for (const label of ordered) {
+    const extra = (label.destroyed ? 2 : 0) + (battleIds.has(label.id) ? 2 : 0)
+    const halfW = ((label.name.length + extra) * CHAR_W) / 2 + GUTTER
     const box = {
       x0: label.x - halfW,
       x1: label.x + halfW,
@@ -237,6 +263,8 @@ export default function GalaxyView() {
     ? L(regions.find((r) => r.id === hoverRegion)?.names, lang)
     : null
 
+  const battleIds = useMemo(() => new Set(battleAt.keys()), [battleAt])
+
   return (
     <div className="relative h-full w-full overflow-hidden bg-space">
       <canvas ref={canvasRef} className="h-full w-full" />
@@ -304,7 +332,7 @@ export default function GalaxyView() {
         </div>
       )}
 
-      {declutter(labels).map(
+      {declutter(labels, battleIds).map(
         (label) => (
             <button
               key={label.id}
