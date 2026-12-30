@@ -8,6 +8,7 @@ import { rendersAsRubble, stationsForHost } from '../lore'
 import { EngineBase, type BaseCallbacks } from './engine-base'
 import { buildAsteroidField, buildStationBody, buildTraffic, type TrafficSystem } from './effects'
 import { makeBodyMaterial, seedFrom, type SunLight } from './body-material'
+import { CORONA_FRAG, SOLAR_FRAG, SOLAR_VERT } from './planet-shaders'
 
 export interface SystemCallbacks extends BaseCallbacks {
   onSelectBody?: (id: string) => void
@@ -99,15 +100,50 @@ export class SystemEngine extends EngineBase {
   private buildSuns(primary: CelestialBody) {
     const suns = primary.suns?.length ? primary.suns : [{ name: 'Sun', color: '#FFEFD0' }]
     const twin = suns.length > 1
+    const baseSeed = seedFrom(primary.id)
     suns.slice(0, 2).forEach((sun, i) => {
       const group = new THREE.Group()
-      const core = new THREE.Mesh(
-        new THREE.SphereGeometry(twin ? 1.15 - i * 0.25 : 1.5, 48, 48),
-        new THREE.MeshBasicMaterial({ color: new THREE.Color(sun.color) }),
-      )
+      const radius = twin ? 1.15 - i * 0.25 : 1.5
+      const sunColor = new THREE.Color(sun.color)
+      const coreMat = new THREE.ShaderMaterial({
+        vertexShader: SOLAR_VERT,
+        fragmentShader: SOLAR_FRAG,
+        uniforms: {
+          uTime: { value: 0 },
+          uSeed: { value: baseSeed + i * 7.3 },
+          uColor: { value: sunColor },
+        },
+      })
+      this.timedMats.push(coreMat)
+      const core = new THREE.Mesh(new THREE.SphereGeometry(radius, 56, 56), coreMat)
       group.add(core)
-      const glow = this.makeSunSprite(sun.color, twin ? 9 - i * 2.5 : 11)
+
+      const coronaMat = new THREE.ShaderMaterial({
+        vertexShader: SOLAR_VERT,
+        fragmentShader: CORONA_FRAG,
+        uniforms: {
+          uTime: { value: 0 },
+          uSeed: { value: baseSeed + i * 11.1 },
+          uColor: { value: sunColor },
+        },
+        blending: THREE.AdditiveBlending,
+        side: THREE.BackSide,
+        transparent: true,
+        depthWrite: false,
+      })
+      this.timedMats.push(coronaMat)
+      const corona = new THREE.Mesh(new THREE.SphereGeometry(radius * 1.34, 48, 48), coronaMat)
+      group.add(corona)
+
+      const glow = this.makeSunSprite(sun.color, twin ? 7.2 - i * 1.8 : 9.2)
+      ;(glow.material as THREE.SpriteMaterial).opacity = twin ? 0.52 : 0.6
       group.add(glow)
+
+      if (i === 0) {
+        const sunLight = new THREE.PointLight(sunColor, 2.2, 0, 0)
+        group.add(sunLight)
+      }
+
       this.scene.add(group)
       this.sunAnchors.push({
         mesh: group,
@@ -115,6 +151,8 @@ export class SystemEngine extends EngineBase {
         phase: i * Math.PI,
       })
     })
+    // Subtle cool deep-space fill for PBR ships and moons (PMREM carries speculars)
+    this.scene.add(new THREE.AmbientLight(0x8aa8d8, 0.22))
   }
 
   /** the per-frame loop rewrites uSun*Dir from the live star positions, so the
@@ -204,8 +242,8 @@ export class SystemEngine extends EngineBase {
     })
     for (let i = 0; i < plainCount; i++) {
       const moon = new THREE.Mesh(
-        new THREE.SphereGeometry(0.16 + (i % 2) * 0.05, 20, 20),
-        new THREE.MeshBasicMaterial({ color: 0x9a938c }),
+        new THREE.SphereGeometry(0.16 + (i % 2) * 0.05, 24, 24),
+        new THREE.MeshStandardMaterial({ color: 0x9a938c, roughness: 0.95, metalness: 0.05 }),
       )
       this.scene.add(moon)
       this.bodies.push({

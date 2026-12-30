@@ -8,6 +8,7 @@
 import { describe, expect, it } from 'vitest'
 import * as THREE from 'three'
 import { UnrealBloomPass } from 'three/examples/jsm/postprocessing/UnrealBloomPass.js'
+import { ShaderPass } from 'three/examples/jsm/postprocessing/ShaderPass.js'
 import { OutputPass } from 'three/examples/jsm/postprocessing/OutputPass.js'
 import { RenderPass } from 'three/examples/jsm/postprocessing/RenderPass.js'
 import { passMaterials } from '../../src/lib/engine/engine-base'
@@ -30,9 +31,17 @@ describe('passMaterials', () => {
     bloom.dispose()
   })
 
-  it('finds the output encode, and nothing from a pass that owns no material', () => {
+  it('finds the output encode, shader passes, and nothing from a pass that owns no material', () => {
     const output = new OutputPass()
     expect(passMaterials(output).length).toBe(1)
+
+    const shader = new ShaderPass({
+      uniforms: { tDiffuse: { value: null } },
+      vertexShader: 'void main(){ gl_Position = vec4(0.0); }',
+      fragmentShader: 'void main(){ gl_FragColor = vec4(0.0); }',
+    })
+    expect(passMaterials(shader)).toEqual([shader.material])
+    shader.dispose()
 
     const render = new RenderPass(new THREE.Scene(), new THREE.PerspectiveCamera())
     expect(passMaterials(render)).toEqual([])

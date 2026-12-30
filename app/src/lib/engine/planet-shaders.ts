@@ -315,13 +315,16 @@ void main() {
     if (uUseAlbedo > 0.5) {
       // the painted map carries the real landforms; procedural noise would
       // raise ridges the texture does not have, so bump from its luminance.
-      // Divided by the texel's arc length so 1k/2k/4k tiers bite the same.
+      // Scale horizontal arc length by cos(lat) and fade near the poles so
+      // equirectangular pinching never produces polar spikes.
       vec2 texel = 1.0 / vec2(textureSize(uAlbedo, 0));
       float hl = luma(texture2D(uAlbedo, vUv - vec2(texel.x, 0.0)).rgb);
       float hr = luma(texture2D(uAlbedo, vUv + vec2(texel.x, 0.0)).rgb);
       float hd = luma(texture2D(uAlbedo, vUv - vec2(0.0, texel.y)).rgb);
       float hu = luma(texture2D(uAlbedo, vUv + vec2(0.0, texel.y)).rgb);
-      g = vec2((hr - hl) / (texel.x * 12.566), (hu - hd) / (texel.y * 6.283)) * 0.35;
+      float cosLat = max(sqrt(max(1.0 - vPosObj.y * vPosObj.y, 0.0)), 0.28);
+      float poleFade = smoothstep(0.995, 0.93, abs(vPosObj.y));
+      g = vec2((hr - hl) / (texel.x * 12.566 * cosLat), (hu - hd) / (texel.y * 6.283)) * 0.35 * poleFade;
     } else {
       vec3 tangent = normalize(cross(vec3(0.0, 1.0, 0.0), vPosObj) + vec3(1e-4));
       vec3 bitangent = cross(vPosObj, tangent);
@@ -418,7 +421,10 @@ void main() {
     col += vec3(1.0) * glint * dayMix * 0.3;
   }
 
-  col += emColor * em * 1.6; // lava / lightning self-emission (bloom feeds on this)
+  // self-emission (lava / lightning / Starkiller): incandescent cores shift
+  // warm-white at peak intensity so ACES tone mapping rolls them off cleanly
+  vec3 hotCore = uArchetype == 2 ? mix(emColor, vec3(1.0, 0.93, 0.72), smoothstep(1.1, 2.5, em)) : emColor;
+  col += hotCore * em * 1.55;
 
   // iridescence: crystal worlds shift hue with view angle (Mandalore glass)
   if (uArchetype == 8) {
@@ -460,9 +466,18 @@ void main() {
   float alpha = smoothstep(1.0 - uDensity - 0.18, 1.0 - uDensity + 0.22, cover * 0.72 + detail * 0.28);
 
   vec3 n = normalize(vNormalW);
-  float lit = clamp(dot(n, uSun1Dir) * 1.1, 0.0, 1.0);
-  lit += clamp(dot(n, uSun2Dir) * 1.1, 0.0, 1.0) * uHasSun2 * 0.55;
-  vec3 col = uTint * (0.06 + min(lit, 1.0) * 0.97);
+  float d1 = dot(n, uSun1Dir);
+  float d2 = dot(n, uSun2Dir);
+  float lit1 = clamp(d1 * 1.1, 0.0, 1.0);
+  float lit2 = clamp(d2 * 1.1, 0.0, 1.0) * uHasSun2 * 0.55;
+  // clouds pick up the same grazing sunset scatter along the terminator and a
+  // subtle cloud-top self-shade so decks read with soft thickness
+  vec3 graze = vec3(1.0, 0.58, 0.36);
+  vec3 tint1 = mix(graze, vec3(1.0), smoothstep(-0.04, 0.36, d1));
+  vec3 tint2 = mix(graze, vec3(1.0), smoothstep(-0.04, 0.36, d2));
+  float selfShade = 0.84 + detail * 0.22;
+  vec3 lightCol = uSun1Color * tint1 * lit1 + uSun2Color * tint2 * lit2;
+  vec3 col = uTint * selfShade * (vec3(0.055) + lightCol * 0.96);
   gl_FragColor = vec4(col, alpha * 0.72);
 }
 `
@@ -622,14 +637,20 @@ void main() {
 
 export const AURORA_VERT = /* glsl */ `
 varying vec2 vUv;
+varying vec3 vNormalW;
+varying vec3 vPosW;
 uniform float uTime;
 void main() {
   vUv = uv;
   vec3 pos = position;
-  // curtain sway: bend the strip in/out as it waves
-  float sway = sin(uv.x * 14.0 + uTime * 0.7) * 0.02 + sin(uv.x * 5.0 - uTime * 0.35) * 0.03;
-  pos.xz *= 1.0 + sway;
-  gl_Position = projectionMatrix * modelViewMatrix * vec4(pos, 1.0);
+  // curtain sway: integer harmonics of 2*pi keep the cylinder wrap seamless
+  float ang = uv.x * 6.2831853;
+  float sway = sin(ang * 3.0 + uTime * 0.65) * 0.018 + sin(ang * 7.0 - uTime * 0.4) * 0.012;
+  pos.xz *= 1.0 + sway * smoothstep(0.0, 0.4, uv.y);
+  vec4 wp = modelMatrix * vec4(pos, 1.0);
+  vPosW = wp.xyz;
+  vNormalW = normalize(mat3(modelMatrix) * normal);
+  gl_Position = projectionMatrix * viewMatrix * wp;
 }
 `
 
@@ -638,14 +659,22 @@ uniform float uTime;
 uniform vec3 uColorA;
 uniform vec3 uColorB;
 varying vec2 vUv;
+varying vec3 vNormalW;
+varying vec3 vPosW;
 void main() {
-  float wave = sin(vUv.x * 22.0 + uTime * 0.9) * 0.5 + 0.5;
-  float wave2 = sin(vUv.x * 7.0 - uTime * 0.5 + 1.7) * 0.5 + 0.5;
-  float curtain = 0.45 + wave * 0.3 + wave2 * 0.25;
-  // vertical falloff: bright base fading upward
-  float vert = smoothstep(0.0, 0.15, vUv.y) * (1.0 - smoothstep(0.25, 1.0, vUv.y / curtain));
-  vec3 col = mix(uColorA, uColorB, vUv.y * 1.6 + wave2 * 0.2);
-  gl_FragColor = vec4(col, vert * 0.5);
+  float ang = vUv.x * 6.2831853;
+  float wave = sin(ang * 4.0 + uTime * 0.85) * 0.5 + 0.5;
+  float wave2 = sin(ang * 9.0 - uTime * 0.5 + 1.7) * 0.5 + 0.5;
+  float rays = 0.62 + 0.38 * sin(ang * 22.0 + uTime * 1.3 + wave * 2.0);
+  float curtain = 0.48 + wave * 0.28 + wave2 * 0.24;
+  // soft fade to zero well before both geometry edges so no sharp rim shows
+  float vert = smoothstep(0.0, 0.26, vUv.y) * (1.0 - smoothstep(0.28, 0.94, vUv.y / max(curtain, 0.35)));
+  vec3 n = normalize(vNormalW);
+  vec3 v = normalize(cameraPosition - vPosW);
+  // soften hard silhouette crease where the open cylinder turns edge-on
+  float edgeFade = smoothstep(0.04, 0.38, abs(dot(n, v)));
+  vec3 col = mix(uColorA, uColorB, smoothstep(0.08, 0.72, vUv.y) + wave2 * 0.15);
+  gl_FragColor = vec4(col * 1.15, vert * rays * edgeFade * 0.42);
 }
 `
 
@@ -837,5 +866,80 @@ void main() {
   float lit = clamp(dot(n, uSun1Dir), 0.0, 1.0);
   vec3 base = mix(vec3(0.32, 0.3, 0.28), vec3(0.55, 0.52, 0.48), vShade);
   gl_FragColor = vec4(base * (0.08 + lit * 0.95) * uSun1Color, 1.0);
+}
+`
+
+/** Live procedural star photosphere (SystemView): animated 3D convection
+ *  granulation + sunspot veins + physical limb darkening into HDR ACES. */
+export const SOLAR_VERT = /* glsl */ `
+varying vec3 vPosObj;
+varying vec3 vNormalW;
+varying vec3 vPosW;
+void main() {
+  vPosObj = normalize(position);
+  vec4 wp = modelMatrix * vec4(position, 1.0);
+  vPosW = wp.xyz;
+  vNormalW = normalize(mat3(modelMatrix) * normal);
+  gl_Position = projectionMatrix * viewMatrix * wp;
+}
+`
+
+export const SOLAR_FRAG = /* glsl */ `
+uniform float uTime;
+uniform float uSeed;
+uniform vec3 uColor;
+varying vec3 vPosObj;
+varying vec3 vNormalW;
+varying vec3 vPosW;
+
+${NOISE_GLSL}
+
+void main() {
+  vec3 n = normalize(vNormalW);
+  vec3 v = normalize(cameraPosition - vPosW);
+  float mu = max(dot(n, v), 0.0);
+
+  vec3 p = rotY(vPosObj, uTime * 0.025) * 3.4 + vec3(uSeed);
+  vec3 drift = vec3(uTime * 0.04, -uTime * 0.025, uTime * 0.03);
+  float granules = fbm(p + drift) * 0.5 + 0.5;
+  float plasma = fbm3(p * 2.6 - drift * 1.4) * 0.5 + 0.5;
+  float faculae = smoothstep(0.62, 0.94, granules * 0.65 + plasma * 0.35);
+  float spots = smoothstep(0.28, 0.14, granules);
+
+  // physical limb darkening: blazing hot core rolling off to richer chromosphere
+  float limb = pow(mu, 0.55);
+  vec3 deepCol = uColor * vec3(0.95, 0.52, 0.28);
+  vec3 hotCol = mix(uColor, vec3(1.0, 0.98, 0.92), 0.65) * 1.85;
+  vec3 col = mix(deepCol, hotCol, limb * (0.72 + granules * 0.28));
+  col += vec3(1.0, 0.96, 0.86) * faculae * 0.45 * limb;
+  col *= 1.0 - spots * 0.32;
+  // bright thin chromosphere rim right at the edge
+  col += uColor * pow(1.0 - mu, 3.2) * 0.75;
+
+  gl_FragColor = vec4(col, 1.0);
+}
+`
+
+/** Volumetric animated stellar corona shell (BackSide, additive). */
+export const CORONA_FRAG = /* glsl */ `
+uniform float uTime;
+uniform float uSeed;
+uniform vec3 uColor;
+varying vec3 vPosObj;
+varying vec3 vNormalW;
+varying vec3 vPosW;
+
+${NOISE_GLSL}
+
+void main() {
+  vec3 n = normalize(vNormalW);
+  vec3 v = normalize(cameraPosition - vPosW);
+  // BackSide normal faces away from the camera on the outer shell
+  float rim = pow(clamp(0.74 - abs(dot(n, v)), 0.0, 1.0), 3.6);
+  vec3 p = rotY(vPosObj, -uTime * 0.04) * 2.8 + vec3(uSeed * 1.7);
+  float streamers = 0.55 + 0.45 * (fbm3(p + vec3(0.0, uTime * 0.06, 0.0)) * 0.5 + 0.5);
+  float pulse = 0.94 + 0.06 * sin(uTime * 0.9 + uSeed);
+  vec3 col = mix(uColor, vec3(1.0, 0.94, 0.82), 0.25) * rim * streamers * pulse * 1.35;
+  gl_FragColor = vec4(col, 1.0);
 }
 `

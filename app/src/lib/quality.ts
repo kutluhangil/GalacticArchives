@@ -10,6 +10,8 @@ export interface QualitySettings {
   /** upper bound on devicePixelRatio */
   maxPixelRatio: number
   bloom: boolean
+  /** WebGL2 multisample count for the EffectComposer render target */
+  msaa: number
   starCount: number
   /** sphere segment count for the main body */
   planetSegments: number
@@ -18,8 +20,8 @@ export interface QualitySettings {
 }
 
 const TIERS: Record<ResolvedQuality, QualitySettings> = {
-  low: { maxPixelRatio: 1, bloom: false, starCount: 1800, planetSegments: 64, galaxyStars: 16000 },
-  high: { maxPixelRatio: 2, bloom: true, starCount: 4200, planetSegments: 128, galaxyStars: 46000 },
+  low: { maxPixelRatio: 1, bloom: false, msaa: 0, starCount: 1800, planetSegments: 64, galaxyStars: 16000 },
+  high: { maxPixelRatio: 2, bloom: true, msaa: 4, starCount: 4200, planetSegments: 128, galaxyStars: 46000 },
 }
 
 let override: Quality = 'auto'

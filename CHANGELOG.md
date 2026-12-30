@@ -2,6 +2,17 @@
 
 ## 2026-12-30
 
+- **Phase 1 render pipeline upgrade:** enabled `ACESFilmicToneMapping` (exposure 1.12),
+  WebGL2 4× MSAA `HalfFloatType` render targets on `EffectComposer` (high tier), a
+  procedural deep-space `PMREMGenerator` environment map for metallic PBR ships/satellites/
+  Ringworld (removing the duplicate ambient light hack in `buildTraffic`), and a subtle
+  linear-space optical vignette pass before `OutputPass`. Replaced `SystemEngine`'s flat
+  sun meshes with animated 3D solar granulation + limb-darkening + volumetric corona
+  shaders and lit `MeshStandardMaterial` moons. Refined `PLANET_FRAG` polar bump
+  `cos(lat)` scaling + incandescent lava core roll-off, added terminator sunset scatter and
+  self-shading to `CLOUD_FRAG`, fixed polar `AURORA_FRAG` seam/rim clipping, and added a
+  classic anamorphic horizontal streak to `PlanetEngine`'s sun lens flare.
+
 - Completed the remaining 7 Holocron battle artwork cards (`battle-of-christophsis`,
   `battle-of-utapau`, `battle-of-kashyyyk`, `liberation-of-lothal`,
   `battle-of-starkiller-base`, `battle-of-crait`, `battle-of-exegol`) via

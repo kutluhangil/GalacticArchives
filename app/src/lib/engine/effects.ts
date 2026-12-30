@@ -42,17 +42,18 @@ export function buildAuroras(radius: number, colorA: string, colorB: string): Ti
       depthWrite: false,
       side: THREE.DoubleSide,
     })
-    // open cylinder hugging the polar circle, flaring slightly outward
+    // open cylinder hugging the polar oval cleanly inside the upper atmosphere
     const geo = new THREE.CylinderGeometry(
-      radius * 0.46,
-      radius * 0.4,
-      radius * 0.22,
+      radius * 0.34,
+      radius * 0.38,
+      radius * 0.14,
       96,
       1,
       true,
     )
     const mesh = new THREE.Mesh(geo, mat)
-    mesh.position.y = sign * radius * 0.92
+    mesh.position.y = sign * radius * 0.945
+    mesh.rotation.z = sign * 0.08
     if (sign < 0) mesh.rotation.x = Math.PI
     group.add(mesh)
     materials.push(mat)
@@ -604,10 +605,6 @@ export interface TrafficSystem {
 export function buildTraffic(count: number, hostRadius: number, planetId?: string): TrafficSystem {
   const group = new THREE.Group()
   const lanes: TrafficLane[] = []
-
-  // Dedicated ambient light ensures all PBR metal/roughness surfaces pop with depth
-  const trafficLight = new THREE.AmbientLight(0xffffff, 0.75)
-  group.add(trafficLight)
 
   // Curate traffic roster per world
   let builders = [

@@ -96,5 +96,6 @@ describe('tier settings', () => {
     expect(low.galaxyStars).toBeLessThan(high.galaxyStars)
     expect(low.bloom).toBe(false)
     expect(high.bloom).toBe(true)
+    expect(low.msaa).toBeLessThan(high.msaa)
   })
 })

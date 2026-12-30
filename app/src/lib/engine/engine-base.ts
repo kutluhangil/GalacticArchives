@@ -6,11 +6,40 @@ import * as THREE from 'three'
 import { OrbitControls } from 'three/examples/jsm/controls/OrbitControls.js'
 import { EffectComposer } from 'three/examples/jsm/postprocessing/EffectComposer.js'
 import { RenderPass } from 'three/examples/jsm/postprocessing/RenderPass.js'
+import { ShaderPass } from 'three/examples/jsm/postprocessing/ShaderPass.js'
 import { UnrealBloomPass } from 'three/examples/jsm/postprocessing/UnrealBloomPass.js'
 import { OutputPass } from 'three/examples/jsm/postprocessing/OutputPass.js'
 import { qualitySettings } from '../quality'
 import { STAR_FRAG, STAR_VERT } from './planet-shaders'
 import { applySurfaceTextures, type SurfaceTextureLease } from './planet-textures'
+
+/** Subtle 1977–1983 optical-composite finishing pass: soft radial lens
+ *  vignette applied in linear HDR space right before ACES tone mapping. */
+const OPTICAL_VIGNETTE_SHADER = {
+  uniforms: {
+    tDiffuse: { value: null as THREE.Texture | null },
+    uStrength: { value: 0.18 },
+  },
+  vertexShader: /* glsl */ `
+    varying vec2 vUv;
+    void main() {
+      vUv = uv;
+      gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0);
+    }
+  `,
+  fragmentShader: /* glsl */ `
+    uniform sampler2D tDiffuse;
+    uniform float uStrength;
+    varying vec2 vUv;
+    void main() {
+      vec4 c = texture2D(tDiffuse, vUv);
+      vec2 p = vUv * 2.0 - 1.0;
+      float r2 = dot(p, p);
+      float vig = 1.0 - smoothstep(0.55, 2.15, r2) * uStrength;
+      gl_FragColor = vec4(c.rgb * vig, c.a);
+    }
+  `,
+}
 
 export interface BaseCallbacks {
   /** simulated ms epoch — drives rotations and orbits */
@@ -89,6 +118,7 @@ export abstract class EngineBase {
   private readonly textureAbort = new AbortController()
   private textureLeases: SurfaceTextureLease[] = []
   private ownedTextures: THREE.Texture[] = []
+  private envRT?: THREE.WebGLRenderTarget
   private initialCamPos = new THREE.Vector3()
   private initialTarget = new THREE.Vector3()
   private contextLostHandler?: (e: Event) => void
@@ -108,6 +138,11 @@ export abstract class EngineBase {
     this.quality = qualitySettings()
     this.renderer.setPixelRatio(Math.min(window.devicePixelRatio, this.quality.maxPixelRatio))
     this.renderer.outputColorSpace = THREE.SRGBColorSpace
+    // Filmic roll-off so HDR suns, lava channels and bloom compress cleanly
+    // instead of clipping to flat saturated patches; OutputPass applies this
+    // together with the sRGB encode on the final blit.
+    this.renderer.toneMapping = THREE.ACESFilmicToneMapping
+    this.renderer.toneMappingExposure = 1.12
 
     this.camera = new THREE.PerspectiveCamera(45, 1, 0.1, 4000)
     this.camera.position.copy(camPos)
@@ -129,24 +164,80 @@ export abstract class EngineBase {
     this.canvas.addEventListener('webglcontextlost', this.contextLostHandler)
     this.canvas.addEventListener('webglcontextrestored', this.contextRestoredHandler)
 
+    this.buildSpaceEnvironment()
+
     const size = new THREE.Vector2()
     this.renderer.getSize(size)
+    // Hardware MSAA on the composer target (WebGL2): without explicit samples
+    // an EffectComposer turns off canvas antialiasing and leaves planet limbs,
+    // orbit rings and ship silhouettes stepped.
+    const renderTarget = new THREE.WebGLRenderTarget(
+      Math.max(size.x, 1),
+      Math.max(size.y, 1),
+      {
+        type: THREE.HalfFloatType,
+        samples: this.renderer.capabilities.isWebGL2 ? this.quality.msaa : 0,
+      },
+    )
     // The composer stays even when bloom is off: `OutputPass` is what encodes
-    // the frame to sRGB for every material, and the custom body/atmosphere
-    // shaders carry no `colorspace_fragment` of their own — drawing them
-    // straight to the canvas leaves the lit surface visibly dark.
-    this.composer = new EffectComposer(this.renderer)
+    // the frame to sRGB + ACES for every material, and the custom body/atmosphere
+    // shaders carry no `colorspace_fragment` of their own.
+    this.composer = new EffectComposer(this.renderer, renderTarget)
     this.composer.addPass(new RenderPass(this.scene, this.camera))
     if (this.quality.bloom) {
       // tight radius: a wide bloom smears city lights into a visible
       // rectangular halo from the pass's own downsample chain
-      this.composer.addPass(new UnrealBloomPass(size, bloomStrength, 0.32, 0.85))
+      this.composer.addPass(new UnrealBloomPass(size, bloomStrength, 0.34, 0.88))
     }
+    this.composer.addPass(new ShaderPass(OPTICAL_VIGNETTE_SHADER))
     this.composer.addPass(new OutputPass())
 
     this.resizeObs = new ResizeObserver(() => this.resize())
     this.resizeObs.observe(this.canvas.parentElement ?? this.canvas)
     this.resize()
+  }
+
+  /** Procedural deep-space HDR environment map so metallic PBR hulls
+   *  (ambient ships, satellites, Ringworld) reflect real starlight & nebula
+   *  tones instead of pitch black. Baked once per engine with zero assets. */
+  private buildSpaceEnvironment() {
+    try {
+      const pmrem = new THREE.PMREMGenerator(this.renderer)
+      pmrem.compileEquirectangularShader()
+      const envScene = new THREE.Scene()
+      envScene.background = new THREE.Color('#070b14')
+
+      const sphereGeo = new THREE.SphereGeometry(1, 16, 12)
+      const mats: THREE.Material[] = []
+      const emitters: [THREE.Vector3, number, string, number][] = [
+        // warm primary starlight reflection lobe
+        [new THREE.Vector3(14, 5, 10), 4.5, '#ffefd0', 4.0],
+        // cool galactic-band fill
+        [new THREE.Vector3(-12, 8, -10), 9.0, '#6aa6ff', 1.15],
+        // subtle deep rim bounce from below
+        [new THREE.Vector3(2, -14, -6), 10.0, '#2a3e66', 0.75],
+      ]
+      for (const [pos, scale, hex, intensity] of emitters) {
+        const mat = new THREE.MeshBasicMaterial({
+          color: new THREE.Color(hex).multiplyScalar(intensity),
+        })
+        mats.push(mat)
+        const m = new THREE.Mesh(sphereGeo, mat)
+        m.position.copy(pos)
+        m.scale.setScalar(scale)
+        envScene.add(m)
+      }
+
+      this.envRT = pmrem.fromScene(envScene, 0.04)
+      this.scene.environment = this.envRT.texture
+      this.scene.environmentIntensity = 0.9
+
+      sphereGeo.dispose()
+      for (const mat of mats) mat.dispose()
+      pmrem.dispose()
+    } catch {
+      // Minimal headless WebGL fallbacks can skip PMREM without failing boot
+    }
   }
 
   protected addStarfield(radius: number) {
@@ -430,6 +521,9 @@ export abstract class EngineBase {
     this.controls.dispose()
     for (const tex of this.ownedTextures) tex.dispose()
     this.ownedTextures = []
+    this.scene.environment = null
+    this.envRT?.dispose()
+    this.envRT = undefined
     this.scene.traverse((obj) => {
       const mesh = obj as THREE.Mesh
       if (mesh.geometry) mesh.geometry.dispose()

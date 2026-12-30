@@ -77,7 +77,7 @@ export class PlanetEngine extends EngineBase {
   private planetMesh?: THREE.Mesh
   /** `size` is the body's own radius: moons and stations both cast eclipses */
   private moonOrbiters: { obj: THREE.Object3D; radius: number; periodDays: number; phase: number; size: number }[] = []
-  private flare: { sprite: THREE.Sprite; along: number; size: number; opacity: number }[] = []
+  private flare: { sprite: THREE.Sprite; along: number; size: number; aspect?: number; opacity: number }[] = []
   private sunDirs: { dir: THREE.Vector3; color: THREE.Color }[] = []
   private poiLocal: { id: string; pos: THREE.Vector3 }[] = []
   private poiCb?: (p: PoiScreenPos[]) => void
@@ -154,11 +154,12 @@ export class PlanetEngine extends EngineBase {
       this.scene.add(sprite)
     })
 
-    // Ambient space light + directional sunlight for standard material objects (ships, satellites)
-    const ambientLight = new THREE.AmbientLight(0xffffff, 0.7)
+    // Subtle cool starlight bounce + strong directional sunlight for PBR ships,
+    // moons and stations (metallic speculars come from EngineBase's PMREM env)
+    const ambientLight = new THREE.AmbientLight(0x8aa8d8, 0.24)
     this.scene.add(ambientLight)
     if (this.sunDirs.length > 0) {
-      const sunLight = new THREE.DirectionalLight(this.sunDirs[0].color, 1.8)
+      const sunLight = new THREE.DirectionalLight(this.sunDirs[0].color, 2.2)
       sunLight.position.copy(this.sunDirs[0].dir.clone().multiplyScalar(50))
       this.scene.add(sunLight)
     }
@@ -391,20 +392,21 @@ export class PlanetEngine extends EngineBase {
     this.scene.add(line)
   }
 
-  /** Lens flare for the primary sun: ghosts strung along the line from the
-   *  sun through the screen centre, faded when the globe or the screen edge
-   *  hides the sun. Plain sprites, so it costs no post-processing pass. */
+  /** Lens flare for the primary sun: a subtle horizontal anamorphic streak at
+   *  the sun plus optical ghosts along the screen axis, faded when the globe
+   *  or screen edge hides the sun. Plain sprites, zero extra render passes. */
   private buildFlare() {
     const sun = '#' + this.sunDirs[0].color.getHexString()
     // along: 1 = on the sun, 0 = screen centre, negative = mirrored past it
-    const ghosts: [number, number, string, number][] = [
-      [0.62, 0.05, sun, 0.28],
-      [0.25, 0.022, '#9fe8ff', 0.22],
+    const ghosts: [number, number, string, number, number?][] = [
+      [1.0, 0.042, sun, 0.26, 9.5], // classic 1977–1983 anamorphic streak
+      [0.62, 0.05, sun, 0.26],
+      [0.25, 0.022, '#9fe8ff', 0.2],
       [-0.18, 0.06, '#66d9ff', 0.12],
       [-0.5, 0.11, '#9f7bff', 0.08],
-      [-0.85, 0.035, sun, 0.2],
+      [-0.85, 0.035, sun, 0.18],
     ]
-    for (const [along, size, color, opacity] of ghosts) {
+    for (const [along, size, color, opacity, aspect] of ghosts) {
       const sprite = new THREE.Sprite(
         new THREE.SpriteMaterial({
           map: makeGlowTexture(color),
@@ -417,7 +419,7 @@ export class PlanetEngine extends EngineBase {
       )
       sprite.renderOrder = 10
       this.scene.add(sprite)
-      this.flare.push({ sprite, along, size, opacity })
+      this.flare.push({ sprite, along, size, aspect, opacity })
     }
   }
 
@@ -437,7 +439,8 @@ export class PlanetEngine extends EngineBase {
     for (const g of this.flare) {
       const p = FLARE_P.set(ndc.x * g.along, ndc.y * g.along, 0.5).unproject(this.camera)
       g.sprite.position.copy(cam).add(p.sub(cam).normalize().multiplyScalar(depth))
-      g.sprite.scale.setScalar(g.size * screenH)
+      const h = g.size * screenH
+      g.sprite.scale.set(h * (g.aspect ?? 1), h, 1)
       ;(g.sprite.material as THREE.SpriteMaterial).opacity = g.opacity * visible
     }
   }
