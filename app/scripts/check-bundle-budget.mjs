@@ -22,8 +22,9 @@ if (!existsSync(ASSETS)) {
 // were set. A deliberate increase means moving the number here in the same
 // commit, which is the point: the budget change becomes reviewable.
 const BUDGETS = [
-  // adjusted to 665,000 for interactive 3D starship tactical inspection models
-  { name: 'three vendor chunk', pattern: /^three-.*\.js$/, max: 665_000 },
+  // adjusted to 665,000 for interactive 3D starship tactical inspection models,
+  // and 675,000 for three@0.187.0
+  { name: 'three vendor chunk', pattern: /^three-.*\.js$/, max: 675_000 },
   // dropped from 360,000 when the tour player moved behind its own host: it
   // reached lib/lore for names, which statically carries the station, era,
   // region, faction and production tables, none of which a first paint needs
@@ -82,7 +83,9 @@ const firstPaint =
   Buffer.byteLength(html) +
   (entryJs ? statSync(join(ASSETS, entryJs)).size : 0) +
   (entryCss ? statSync(join(ASSETS, entryCss)).size : 0)
-const FIRST_PAINT_MAX = 425_000
+// raised from 425,000 to 450,000 after React 19.3 + React Router 8.5 increased
+// the entry runtime within its 330,000 budget (330k JS + 115k CSS + HTML)
+const FIRST_PAINT_MAX = 450_000
 report.push(`${'first paint total'.padEnd(24)} ${String(firstPaint).padStart(8)} / ${FIRST_PAINT_MAX} bytes`)
 if (firstPaint > FIRST_PAINT_MAX) {
   errors.push(`first paint payload is ${firstPaint} bytes, over its ${FIRST_PAINT_MAX} budget`)

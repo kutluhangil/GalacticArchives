@@ -10,6 +10,7 @@ const PLANET_DIR = join(ROOT, 'src', 'data', 'planets')
 const RAW_PLANETS = join(ROOT, 'raw', 'planets')
 const CARDS = join(ROOT, 'public', 'cards')
 const PORTRAITS = join(ROOT, 'public', 'portraits')
+const BATTLES = join(ROOT, 'public', 'battles')
 const PUBLIC_TEXTURES = join(ROOT, 'public', 'textures', 'planets')
 const MANIFEST = join(PUBLIC_TEXTURES, 'manifest.json')
 const PROVENANCE = join(PUBLIC_TEXTURES, 'texture-sources.json')
@@ -27,6 +28,7 @@ const planets = readdirSync(PLANET_DIR)
   .map((file) => JSON.parse(readFileSync(join(PLANET_DIR, file), 'utf8')))
 const stations = JSON.parse(readFileSync(join(ROOT, 'src', 'data', 'stations.json'), 'utf8'))
 const characters = JSON.parse(readFileSync(join(ROOT, 'src', 'data', 'characters.json'), 'utf8'))
+const battles = JSON.parse(readFileSync(join(ROOT, 'src', 'data', 'battles.json'), 'utf8'))
 const bodies = [
   ...planets,
   ...planets.flatMap((planet) => planet.moonsDetail ?? []),
@@ -34,6 +36,7 @@ const bodies = [
 ]
 const bodyIds = bodies.map((body) => body.id).sort()
 const characterIds = characters.map((character) => character.id).sort()
+const battleIds = battles.map((battle) => battle.id).sort()
 const nightIds = [
   'cato-neimoidia',
   'chandrila',
@@ -80,6 +83,7 @@ if (hasMasters) {
 }
 inspectInventory(CARDS, bodyIds.map((id) => `${id}.webp`), ['.webp'])
 inspectInventory(PORTRAITS, characterIds.map((id) => `${id}.webp`), ['.webp'])
+inspectInventory(BATTLES, battleIds.map((id) => `${id}.webp`), ['.webp'])
 inspectInventory(join(ROOT, 'raw', 'brand'), ['app-icon.png', 'og-default.png'], ['.png'])
 inspectInventory(join(ROOT, '..', 'docs', 'brand'), ['readme-banner.png'], ['.png'])
 
@@ -178,6 +182,14 @@ for (const id of characterIds) {
   })
 }
 
+for (const id of battleIds) {
+  await inspectImage(join(BATTLES, `${id}.webp`), {
+    width: 800,
+    height: 450,
+    format: 'webp',
+  })
+}
+
 await inspectImage(join(ROOT, 'raw', 'brand', 'app-icon.png'), {
   width: 1024,
   height: 1024,
@@ -267,7 +279,7 @@ if (!existsSync(PROVENANCE)) {
 }
 
 console.log(
-  `assets: ${bodyIds.length} albedo, ${nightIds.length} night, 300 texture tiers, ${bodyIds.length} cards, ${characterIds.length} portraits, 3 brand`,
+  `assets: ${bodyIds.length} albedo, ${nightIds.length} night, 300 texture tiers, ${bodyIds.length} cards, ${characterIds.length} portraits, ${battleIds.length} battles, 3 brand`,
 )
 console.log(
   hasMasters

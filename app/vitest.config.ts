@@ -3,7 +3,7 @@
 // do in dev and build. Only the `test` block is added on top.
 
 import { defineConfig, mergeConfig } from 'vitest/config'
-import viteConfig from './vite.config'
+import viteConfig from './vite.config.ts'
 
 export default mergeConfig(
   viteConfig,

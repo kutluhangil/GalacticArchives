@@ -1,8 +1,8 @@
 // The catch-all route. It used to redirect to the landing page, which told a
 // reader their address was fine and quietly lost what they asked for; a crawler
 // read the same 200 on every mistyped URL. The route now says what happened,
-// and `vercel.json` lets an unknown first-load fall through to dist/404.html so
-// the status code says it too.
+// and `deploy/nginx.conf` falls back to index.html for SPA routes while
+// keeping unknown paths visibly marked as 404 in the UI.
 
 import { Link, useLocation } from 'react-router'
 import TopBar from '../components/hud/TopBar'

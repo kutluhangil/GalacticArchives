@@ -1,6 +1,6 @@
 <div align="center">
 
-<img src="docs/media/hero.svg" alt="Galactic Archives — a holographic galaxy disc, a route plotted along hyperlanes and a lava world" — a navigable 3D atlas of a galaxy far, far away" width="100%">
+<img src="docs/media/hero.svg" alt="Galactic Archives — a holographic galaxy disc, a route plotted along hyperlanes and a lava world" width="100%">
 
 <p>
   <a href="https://galactic-archives.kutluhangil.dev/galaxy"><img alt="Live demo" src="https://img.shields.io/badge/live%20demo-jump%20to%20hyperspace-ffd23f?style=for-the-badge&labelColor=050506"></a>
@@ -26,7 +26,7 @@ Galactic Archives turns the galaxy into a navigable atlas. The planets are lit b
 - **Eras**: Clone Wars, Empire and New Republic (plus the Old Republic with Legends on). Switch era and the galaxy changes: Alderaan breaks, the Death Star enters orbit, Ilum becomes Starkiller Base.
 - **Hyperspace network**: 23 lanes drawn on canon grid squares, each one clickable, shareable and flyable.
 
-> **No backend, no account, no API calls.** All data is static JSON and all visuals are raw three.js. The same codebase ships to Vercel and, through Tauri v2, as a macOS `.dmg`.
+> **No backend, no account, no API calls.** All data is static JSON and all visuals are raw three.js. The same codebase serves statically on a home server behind Cloudflare Tunnel and, through Tauri v2, ships as a macOS `.dmg`.
 
 <img src="docs/media/divider.svg" width="100%" alt="">
 
@@ -139,7 +139,7 @@ flowchart LR
 
 ## Türkçe özet
 
-**Galactic Archives**, Star Wars galaksisini gezilebilir bir 3B atlasa çeviren bir hayran projesi. Galaksi diskinden yıldız sistemine, oradan gezegen yüzeyine kesintisiz kamera uçuşuyla iniliyor. Her dünya gerçek zamanlı GLSL shader'larla çiziliyor. İçinde iki dilli Holocron wiki'si, döneme göre değişen galaksi, 23 hiperuzay hattı, rota planlayıcı, sabacc ve ödül panosu var. Backend yok; tüm veri statik JSON. Web'de Vercel'de, masaüstünde Tauri ile macOS uygulaması olarak çalışıyor.
+**Galactic Archives**, Star Wars galaksisini gezilebilir bir 3B atlasa çeviren bir hayran projesi. Galaksi diskinden yıldız sistemine, oradan gezegen yüzeyine kesintisiz kamera uçuşuyla iniliyor. Her dünya gerçek zamanlı GLSL shader'larla çiziliyor. İçinde iki dilli Holocron wiki'si, döneme göre değişen galaksi, 23 hiperuzay hattı, rota planlayıcı, sabacc ve ödül panosu var. Backend yok; tüm veri statik JSON. Web'de ev sunucusunda (Docker/Nginx + Cloudflare Tunnel), masaüstünde Tauri ile macOS uygulaması olarak çalışıyor.
 
 <img src="docs/media/divider.svg" width="100%" alt="">
 

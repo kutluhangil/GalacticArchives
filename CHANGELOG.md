@@ -1,5 +1,28 @@
 # Changelog
 
+## 2026-12-30
+
+- Completed the remaining 7 Holocron battle artwork cards (`battle-of-christophsis`,
+  `battle-of-utapau`, `battle-of-kashyyyk`, `liberation-of-lothal`,
+  `battle-of-starkiller-base`, `battle-of-crait`, `battle-of-exegol`) via
+  `app/scripts/build-battle-assets.mjs` in the unified 800×450 WebP tactical orbital
+  engagement style; removed the hardcoded `SHIPPED_BATTLE_ART` allowlist in `Holocron.tsx`
+  and added full 15-battle asset validation to `validate-assets.mjs`.
+
+- Applied pending dependency and workflow updates (`react` 19.3.1, `react-router` 8.5.1,
+  `three` 0.187.0, `vitest` 5.1.2, `eslint` 10.14.0, `@playwright/test` 1.64.1,
+  `tauri-apps/tauri-action@v1`) and resolved all 4 `npm audit` advisories (`vite` 8.4.6,
+  `cross-spawn`, `parse5`, `semver` → 0 vulnerabilities). Raised bundle ceilings in
+  `check-bundle-budget.mjs` (`three` 665k → 675k, `first paint` 425k → 450k) to reflect
+  `three@0.187` and `react@19.3` / `react-router@8.5`. `typescript` stays on `~5.9.3`
+  because `typescript-eslint@8.72` declares `typescript >=4.8.4 <6.1.0`.
+
+- Cleaned up stale documentation and config warnings: fixed broken `alt` attribute and
+  removed outdated Vercel references in `README.md`, `NotFound.tsx`, `docs/roadmap.md`,
+  `docs/senden-gerekenler.md`, and `docs/gorsel-uretim-promptlari.md`; switched
+  `vite.config.ts` / `vitest.config.ts` to `import.meta.dirname` and explicit `.ts`
+  extension to eliminate Vite `configLoader: 'native'` warnings.
+
 ## 2026-10-24
 
 - Every top-bar tool panel was unusable with a mouse. `ModalShell` renders inside the header,

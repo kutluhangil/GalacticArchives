@@ -57,18 +57,6 @@ function bodyEntries(bodies: CelestialBody[]): Entry[] {
  *  keeps it clear of every real sector name. */
 const UNPLACED = 'unplaced:no-sector'
 
-/** Battles that already have shipped WebP illustrations on disk. */
-const SHIPPED_BATTLE_ART = new Set([
-  'battle-of-coruscant',
-  'battle-of-endor',
-  'battle-of-geonosis',
-  'battle-of-hoth',
-  'battle-of-jakku',
-  'battle-of-scarif',
-  'battle-of-yavin',
-  'siege-of-mandalore',
-])
-
 const DANGER_LABELS: Record<string, { tr: string; en: string }> = {
   lethal: { tr: 'Ölümcül', en: 'Lethal' },
   extreme: { tr: 'Aşırı Tehlike', en: 'Extreme' },
@@ -541,20 +529,18 @@ export default function Holocron() {
                       {L(battle.locationName, lang).toLocaleUpperCase(lang)}
                     </span>
                   </div>
-                  {SHIPPED_BATTLE_ART.has(battle.id) && (
-                    <img
-                      src={`/battles/${battle.id}.webp`}
-                      alt={L(battle.names, lang)}
-                      width={800}
-                      height={450}
-                      loading="lazy"
-                      decoding="async"
-                      onError={(e) => {
-                        e.currentTarget.style.display = 'none'
-                      }}
-                      className="relative h-full w-full object-cover transition-transform duration-500 group-hover:scale-105"
-                    />
-                  )}
+                  <img
+                    src={`/battles/${battle.id}.webp`}
+                    alt={L(battle.names, lang)}
+                    width={800}
+                    height={450}
+                    loading="lazy"
+                    decoding="async"
+                    onError={(e) => {
+                      e.currentTarget.style.display = 'none'
+                    }}
+                    className="relative h-full w-full object-cover transition-transform duration-500 group-hover:scale-105"
+                  />
                   <span className="absolute top-2 right-2 rounded border border-star-gold/40 bg-black/80 px-2 py-0.5 font-hud text-[10px] text-star-gold backdrop-blur-xs">
                     {battle.yearLabel}
                   </span>
