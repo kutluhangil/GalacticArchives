@@ -41,13 +41,13 @@ export interface PlanetCallbacks extends BaseCallbacks {
   onPoiPositions?: (positions: PoiScreenPos[]) => void
 }
 
-const CLOUD_DENSITY: Record<string, number> = { temperate: 0.45, storm: 0.5, sickly: 0.3 }
+const CLOUD_DENSITY: Record<string, number> = { temperate: 0.34, storm: 0.44, sickly: 0.32 }
 const CLOUD_TINT: Record<string, string> = {
-  temperate: '#ffffff',
-  storm: '#e8ecf2',
-  sickly: '#cfd0a0',
+  temperate: '#f8fbff',
+  storm: '#dde5f0',
+  sickly: '#b8be8a',
 }
-const CLOUD_SPEED: Record<string, number> = { temperate: 0.0045, storm: 0.011, sickly: 0.0028 }
+const CLOUD_SPEED: Record<string, number> = { temperate: 0.0045, storm: 0.01, sickly: 0.0028 }
 
 const CAM_DIR = new THREE.Vector3(0, 0.55, 3.1).normalize()
 const CAM_NEAR = 3.15
@@ -292,7 +292,7 @@ export class PlanetEngine extends EngineBase {
       })
       this.timedMats.push(atmoMat)
       this.sunSyncedMats.push(atmoMat)
-      this.planetGroup.add(new THREE.Mesh(new THREE.SphereGeometry(1.045, 64, 64), atmoMat))
+      this.planetGroup.add(new THREE.Mesh(new THREE.SphereGeometry(1.065, 64, 64), atmoMat))
     }
 
     // cloud layer — fog worlds tint their deck toward the atmosphere so the
@@ -554,7 +554,7 @@ export class PlanetEngine extends EngineBase {
     }
 
     if (recipe.archetype === 'lava') {
-      const count = effects.includes('ash-particles') ? 170 : 90
+      const count = effects.includes('ash-particles') ? 110 : 60
       const sparks = buildSparks(count, this.renderer.getPixelRatio())
       this.timedMats.push(...sparks.materials)
       this.planetGroup.add(sparks.object)

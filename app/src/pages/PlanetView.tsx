@@ -313,7 +313,7 @@ export default function PlanetView() {
 
       {/* Photo / Cinematic floating control bar */}
       {photoMode && body && (
-        <div className="pointer-events-auto absolute bottom-5 left-1/2 z-20 flex -translate-x-1/2 flex-wrap items-center gap-3 rounded-lg border border-holo-cyan/25 bg-panel/85 px-3.5 py-2 shadow-2xl backdrop-blur-md">
+        <div className="pointer-events-auto absolute bottom-5 left-1/2 z-20 flex max-w-[calc(100vw-2rem)] -translate-x-1/2 flex-nowrap items-center gap-2.5 overflow-x-auto whitespace-nowrap rounded-lg border border-holo-cyan/25 bg-panel/85 px-3 py-1.5 shadow-2xl backdrop-blur-md">
           <label className="flex items-center gap-2 text-[11px] text-slate-300">
             <HudIcon name="sun" className="h-3.5 w-3.5 text-star-gold" />
             <span className="font-hud text-[10px] uppercase tracking-[0.2em] text-slate-400">

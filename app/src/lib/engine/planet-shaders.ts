@@ -53,12 +53,38 @@ float ringDensity(float r, float seed, float bone) {
   float density = smoothstep(0.12, 0.5, bands) * (0.55 + fine * 0.45);
   density *= smoothstep(0.0, 0.08, r) * smoothstep(1.0, 0.86, r); // soft edges
   if (bone > 0.5) {
-    // Peridea's ring is purrgil bone: coarse debris with real gaps, not dust
-    float chunks = smoothstep(0.45, 0.8, fbm3(vec3(r * 34.0, seed, 1.7)));
-    float gaps = smoothstep(0.35, 0.6, fbm3(vec3(r * 9.0, seed * 3.0, 5.1)) * 0.5 + 0.5);
-    density = chunks * gaps * 0.95;
+    // Peridea's purrgil bone graveyard ring: dusty skeletal halo with rocky bands and real gaps
+    float dust = fbm3(vec3(r * 18.0 + seed, seed * 1.3, 1.7)) * 0.5 + 0.5;
+    float chunks = smoothstep(0.28, 0.72, fbm3(vec3(r * 42.0, seed, 2.9)) * 0.5 + 0.5);
+    float gaps = smoothstep(0.22, 0.55, fbm3(vec3(r * 11.0, seed * 3.0, 5.1)) * 0.5 + 0.5);
+    density = (dust * 0.42 + chunks * 0.58) * gaps * smoothstep(0.0, 0.1, r) * smoothstep(1.0, 0.84, r) * 0.92;
   }
   return density;
+}
+`
+
+// Shared domain-warped swirling cloud density used by both CLOUD_FRAG and
+// PLANET_FRAG's cloud shadow projection so shadows match the real weather bands.
+const CLOUD_PATTERN_GLSL = /* glsl */ `
+float cloudPattern(vec3 q, float seed, float time, float speed, float density, out float detailOut) {
+  // gentle zonal wind stretch + curl-like domain warp for realistic cyclone swirls
+  vec3 p = vec3(q.x * 2.5, q.y * 3.4, q.z * 2.5) + vec3(seed);
+  p.xz += vec2(time * speed, time * speed * 0.35);
+  vec3 warp = vec3(
+    fbm3(p * 1.15 + vec3(3.1, 0.0, 1.7)),
+    fbm3(p * 1.15 + vec3(0.0, 5.4, 2.3)) * 0.65,
+    fbm3(p * 1.15 + vec3(7.2, 1.9, 0.0))
+  );
+  vec3 wp = p + warp * 0.82;
+  float macro = fbm(wp * 0.95) * 0.5 + 0.5;
+  float wisps = fbm3(wp * 2.8 + warp * 0.45) * 0.5 + 0.5;
+  detailOut = wisps;
+  float field = macro * 0.62 + wisps * 0.38;
+  float edge = 1.0 - density * 0.88;
+  float a = smoothstep(edge - 0.1, edge + 0.24, field);
+  // break up uniform blobs into crisp filamentous cloud streets
+  a *= smoothstep(0.24, 0.72, wisps * 0.65 + macro * 0.35);
+  return a;
 }
 `
 
@@ -99,6 +125,7 @@ varying vec3 vBitW;
 
 ${NOISE_GLSL}
 ${RING_DENSITY_GLSL}
+${CLOUD_PATTERN_GLSL}
 
 float luma(vec3 c) { return dot(c, vec3(0.299, 0.587, 0.114)); }
 
@@ -128,15 +155,12 @@ float sunOcclusion(vec3 sunDir) {
     }
   }
   if (uCloudCover > 0.0) {
-    // same field CLOUD_FRAG draws, sampled a step toward the sun so the shadow
-    // falls beside its cloud instead of hiding underneath it
+    // same swirling field CLOUD_FRAG draws, offset slightly toward the sun
     vec3 tObj = normalize(cross(vec3(0.0, 1.0, 0.0), vPosObj) + vec3(1e-4));
-    vec3 q = vPosObj + (dot(sunDir, vTanW) * tObj + dot(sunDir, vBitW) * cross(vPosObj, tObj)) * 0.018;
-    vec3 c = q * 3.2 + vec3(uCloudSeed);
-    c.xz += uTime * uCloudSpeed;
-    float cover = fbm(c) * 0.5 + 0.5;
-    float a = smoothstep(1.0 - uCloudCover - 0.18, 1.0 - uCloudCover + 0.22, cover * 0.72 + 0.14);
-    block = max(block, a * 0.42);
+    vec3 q = normalize(vPosObj + (dot(sunDir, vTanW) * tObj + dot(sunDir, vBitW) * cross(vPosObj, tObj)) * 0.016);
+    float cd;
+    float a = cloudPattern(q, uCloudSeed, uTime, uCloudSpeed, uCloudCover, cd);
+    block = max(block, a * 0.45);
   }
   return block;
 }
@@ -249,23 +273,24 @@ vec3 surfaceColor(vec3 p, float rim, out float emissiveMask, out vec3 emissiveCo
   } else if (uArchetype == 9) { // dark-storm: cracked gloom + scudding cloud cap + lightning
     float plain = fbm(p * 3.6) * 0.5 + 0.5;
     float cracks = smoothstep(0.68, 0.95, ridged(p * 7.0));
-    // lift the base tone well above the near-black palette so relief reads at all
-    col = mix(uPrimary * 1.5, uPrimary * 2.6, plain);
-    col = mix(col, uSecondary * 2.2 + vec3(0.05, 0.04, 0.09), cracks * 0.8);
+    col = mix(uPrimary * 1.35, uPrimary * 2.25, plain);
+    col = mix(col, uSecondary * 2.0 + vec3(0.05, 0.04, 0.09), cracks * 0.8);
     float scud = fbm(p * 2.5 + vec3(uTime * 0.012, 0.0, uTime * 0.007)) * 0.5 + 0.5;
-    vec3 cloudTone = vec3(0.16, 0.15, 0.22);
-    col = mix(col, cloudTone, smoothstep(0.4, 0.85, scud) * 0.7);
-    // three independent storm cells flashing on their own clocks
+    vec3 cloudTone = vec3(0.14, 0.14, 0.21);
+    col = mix(col, cloudTone, smoothstep(0.42, 0.86, scud) * 0.65);
+    // rare forked electrical veins pulsing beneath the storm deck
     float flash = 0.0;
     for (int i = 0; i < 3; i++) {
       float fi = float(i);
-      float t = uTime * (1.1 + fi * 0.37) + uSeed + fi * 13.0;
-      float tick = floor(t * 2.2);
-      flash += step(0.7, hash11(tick + fi * 5.0)) *
-               smoothstep(0.45, 0.9, fbm3(p * 2.6 + tick * 0.7 + fi * 9.0));
+      float t = uTime * (1.2 + fi * 0.41) + uSeed + fi * 13.0;
+      float tick = floor(t * 2.4);
+      float cellOn = step(0.86, hash11(tick + fi * 5.0));
+      float cellMask = smoothstep(0.62, 0.92, fbm3(p * 2.2 + tick * 0.7 + fi * 9.0));
+      float vein = smoothstep(0.84, 0.98, ridged2(p * 11.0 + vec3(tick * 0.37, fi * 3.1, 0.0)));
+      flash += cellOn * cellMask * (0.28 + vein * 1.35);
     }
-    emissiveMask = min(flash, 1.4) * 1.5;
-    emissiveColor = vec3(0.72, 0.82, 1.0);
+    emissiveMask = min(flash, 1.1) * 0.95;
+    emissiveColor = vec3(0.48, 0.68, 1.0);
   } else { // barren (10): craters + dust
     float dust = fbm(p * 4.0) * 0.5 + 0.5;
     float craters = smoothstep(0.55, 0.8, fbm3(p * 10.0 + uSeed));
@@ -313,18 +338,22 @@ void main() {
   if (relief > 0.0) {
     vec2 g;
     if (uUseAlbedo > 0.5) {
-      // the painted map carries the real landforms; procedural noise would
-      // raise ridges the texture does not have, so bump from its luminance.
-      // Scale horizontal arc length by cos(lat) and fade near the poles so
-      // equirectangular pinching never produces polar spikes.
-      vec2 texel = 1.0 / vec2(textureSize(uAlbedo, 0));
-      float hl = luma(texture2D(uAlbedo, vUv - vec2(texel.x, 0.0)).rgb);
-      float hr = luma(texture2D(uAlbedo, vUv + vec2(texel.x, 0.0)).rgb);
-      float hd = luma(texture2D(uAlbedo, vUv - vec2(0.0, texel.y)).rgb);
-      float hu = luma(texture2D(uAlbedo, vUv + vec2(0.0, texel.y)).rgb);
-      float cosLat = max(sqrt(max(1.0 - vPosObj.y * vPosObj.y, 0.0)), 0.28);
-      float poleFade = smoothstep(0.995, 0.93, abs(vPosObj.y));
-      g = vec2((hr - hl) / (texel.x * 12.566 * cosLat), (hu - hd) / (texel.y * 6.283)) * 0.35 * poleFade;
+      // Wide 2.5-texel Sobel kernel smooths out 4x4 ETC1S KTX2 compression
+      // blocks while preserving crisp mountain chains, canyons and craters.
+      vec2 stepUv = (2.5 / vec2(textureSize(uAlbedo, 0)));
+      float tl = luma(texture2D(uAlbedo, vUv + vec2(-stepUv.x,  stepUv.y)).rgb);
+      float tc = luma(texture2D(uAlbedo, vUv + vec2(0.0,        stepUv.y)).rgb);
+      float tr = luma(texture2D(uAlbedo, vUv + vec2( stepUv.x,  stepUv.y)).rgb);
+      float ml = luma(texture2D(uAlbedo, vUv + vec2(-stepUv.x,  0.0     )).rgb);
+      float mr = luma(texture2D(uAlbedo, vUv + vec2( stepUv.x,  0.0     )).rgb);
+      float bl = luma(texture2D(uAlbedo, vUv + vec2(-stepUv.x, -stepUv.y)).rgb);
+      float bc = luma(texture2D(uAlbedo, vUv + vec2(0.0,       -stepUv.y)).rgb);
+      float br = luma(texture2D(uAlbedo, vUv + vec2( stepUv.x, -stepUv.y)).rgb);
+      float dx = (tr + 2.0 * mr + br) - (tl + 2.0 * ml + bl);
+      float dy = (tl + 2.0 * tc + tr) - (bl + 2.0 * bc + br);
+      float cosLat = max(sqrt(max(1.0 - vPosObj.y * vPosObj.y, 0.0)), 0.32);
+      float poleFade = smoothstep(0.992, 0.9, abs(vPosObj.y));
+      g = vec2(dx / (stepUv.x * 28.0 * cosLat), dy / (stepUv.y * 14.0)) * 0.24 * poleFade;
     } else {
       vec3 tangent = normalize(cross(vec3(0.0, 1.0, 0.0), vPosObj) + vec3(1e-4));
       vec3 bitangent = cross(vPosObj, tangent);
@@ -332,10 +361,8 @@ void main() {
       float h0 = surfaceHeight(p);
       g = vec2(surfaceHeight(p + tangent * eps) - h0, surfaceHeight(p + bitangent * eps) - h0) / eps;
     }
-    // clamped: an unbounded gradient tips normals past the terminator and the
-    // surface breaks into hard black speckle
-    g = clamp(g, vec2(-8.0), vec2(8.0));
-    n = normalize(n - (g.x * vTanW + g.y * vBitW) * relief * 0.012);
+    g = clamp(g, vec2(-6.0), vec2(6.0));
+    n = normalize(n - (g.x * vTanW + g.y * vBitW) * relief * 0.011);
   }
 
   float em;
@@ -343,35 +370,87 @@ void main() {
   float spec;
   vec3 base = surfaceColor(p, rim, em, emColor, spec);
   if (uUseAlbedo > 0.5) {
-    vec3 tex = texture2D(uAlbedo, vUv).rgb;
+    vec2 sampleUv = vUv;
+    // Gas giants subtly shear along latitude belts so painted bands drift alive
+    if (uArchetype == 5) {
+      float bandShear = sin(vPosObj.y * 11.0 + uSeed) * 0.0022 * uTime;
+      sampleUv.x = fract(vUv.x + bandShear);
+    }
+    vec3 tex = texture2D(uAlbedo, sampleUv).rgb;
     base = mix(base, tex, uUseAlbedo);
+
+    // Derive physical masks from the painted KTX2 texture instead of unrelated
+    // procedural noise so lava glows ONLY in real lava channels and ocean
+    // specular shines ONLY on real painted oceans.
+    if (uArchetype == 2) {
+      // KTX2 albedo is decoded into linear space; only true incandescent
+      // orange/yellow lava rivers sit above 0.32 linear red with strong R-B chroma.
+      float heat = max(tex.r - tex.b * 1.35, 0.0);
+      float magma = smoothstep(0.28, 0.74, heat) * smoothstep(0.32, 0.78, tex.r);
+      float core = smoothstep(0.56, 0.94, tex.r) * smoothstep(0.18, 0.56, tex.g);
+      float pulse = 0.92 + 0.12 * sin(uTime * 1.5 + fbm3(p * 4.5) * 6.0);
+      em = (magma * 0.68 + core * 0.58) * pulse;
+      emColor = mix(vec3(0.95, 0.22, 0.03), vec3(1.0, 0.68, 0.22), core);
+      // darken cooled basalt crust so volcanic rivers contrast crisply
+      base = mix(base * 0.72, base, magma);
+    } else if (uArchetype == 6) {
+      // Verdant worlds: real blue/teal painted oceans carry specular glint
+      float water = smoothstep(-0.01, 0.09, tex.b - tex.r * 0.86) * smoothstep(0.05, 0.35, tex.b + tex.g * 0.4);
+      spec = water * 0.85;
+    } else if (uArchetype == 4) {
+      // Ocean-storm worlds: deep water shines, white wave caps & islands stay matte
+      float water = smoothstep(-0.02, 0.08, tex.b - tex.r * 0.9) * (1.0 - smoothstep(0.55, 0.85, luma(tex)));
+      spec = 0.25 + water * 0.75;
+    } else if (uArchetype == 3) {
+      // Ice worlds: smooth bright ice glints; dark rock outcrops & Starkiller trench stay matte
+      spec = smoothstep(0.25, 0.72, luma(tex)) * 0.72;
+      if (uVariant > 0.5) {
+        float lat = vPosObj.y;
+        float trench = smoothstep(0.055, 0.032, abs(lat - 0.02));
+        base = mix(base, vec3(0.11, 0.12, 0.15), trench * 0.92);
+        float glowline = smoothstep(0.014, 0.0, abs(lat - 0.02));
+        em = glowline * 1.9;
+        emColor = vec3(1.0, 0.15, 0.08);
+        spec *= 1.0 - trench;
+      }
+    } else if (uArchetype == 9) {
+      // Dark-storm worlds (Exegol, Umbara, Eadu): keep under-cloud sheet lightning
+      // from procedural cells, lift subtle surface relief contrast
+      base *= 1.12;
+      em *= 0.85;
+    }
   }
 
   float d1 = dot(n, uSun1Dir);
   float d2 = dot(n, uSun2Dir);
-  float lit1 = clamp(d1 * 1.1, 0.0, 1.0) * (1.0 - sunOcclusion(uSun1Dir));
-  float lit2 = clamp(d2 * 1.1, 0.0, 1.0) * uHasSun2;
-  if (uHasSun2 > 0.5) lit2 *= 1.0 - sunOcclusion(uSun2Dir);
-  float dayMix = smoothstep(-0.08, 0.18, max(d1, mix(-1.0, d2, uHasSun2)));
+  // Subtle Lommel-Seeliger / planetary regolith wrap softens harsh plastic shading
+  float ndl1 = max(d1, 0.0);
+  float ndl2 = max(d2, 0.0);
+  float occ1 = 1.0 - sunOcclusion(uSun1Dir);
+  float occ2 = uHasSun2 > 0.5 ? (1.0 - sunOcclusion(uSun2Dir)) : 1.0;
+  float lit1 = pow(ndl1, 0.84) * occ1;
+  float lit2 = pow(ndl2, 0.84) * uHasSun2 * occ2;
+  float dayMix = smoothstep(-0.09, 0.16, max(d1, mix(-1.0, d2, uHasSun2)));
 
   // sunlight grazing through an atmosphere reddens toward the terminator
-  vec3 graze = vec3(1.0, 0.6, 0.36);
-  vec3 tint1 = mix(vec3(1.0), mix(graze, vec3(1.0), smoothstep(0.0, 0.32, d1)), uAtmoAmount);
-  vec3 tint2 = mix(vec3(1.0), mix(graze, vec3(1.0), smoothstep(0.0, 0.32, d2)), uAtmoAmount);
-  vec3 col = base * (uSun1Color * tint1 * lit1 * 0.85 + uSun2Color * tint2 * lit2 * 0.55);
+  vec3 graze = vec3(1.0, 0.56, 0.32);
+  vec3 tint1 = mix(vec3(1.0), mix(graze, vec3(1.0), smoothstep(0.0, 0.34, d1)), uAtmoAmount);
+  vec3 tint2 = mix(vec3(1.0), mix(graze, vec3(1.0), smoothstep(0.0, 0.34, d2)), uAtmoAmount);
+  vec3 col = base * (uSun1Color * tint1 * lit1 * 0.92 + uSun2Color * tint2 * lit2 * 0.52);
   // deep-space ambient floor + faint cool starlight on the night side
-  col += base * 0.022;
-  col += base * vec3(0.38, 0.48, 0.72) * 0.055 * (1.0 - dayMix);
+  col += base * 0.018;
+  col += base * vec3(0.36, 0.48, 0.75) * 0.048 * (1.0 - dayMix);
 
-  // specular glint (ice / ocean)
+  // Fresnel-modulated specular glint (oceans, ice sheets, glass)
   if (spec > 0.01) {
     vec3 h = normalize(uSun1Dir + v);
-    col += uSun1Color * pow(max(dot(n, h), 0.0), 48.0) * spec * lit1 * 0.5;
+    float fresnel = 0.25 + 0.75 * pow(1.0 - max(dot(n, v), 0.0), 3.0);
+    float shininess = uArchetype == 4 || uArchetype == 6 ? 68.0 : 42.0;
+    col += uSun1Color * pow(max(dot(n, h), 0.0), shininess) * spec * fresnel * lit1 * 0.65;
     if (uArchetype == 3) {
-      // snow-crystal glitter: sparse facets that catch the sun, reshuffled as
-      // the view angle changes so the field twinkles while you orbit
-      float facet = step(0.9975, hash31(floor(p * 420.0) + floor(dot(v, n) * 40.0)));
-      col += uSun1Color * facet * pow(max(dot(n, h), 0.0), 6.0) * lit1 * 0.9;
+      // snow-crystal glitter: sparse facets catching the sun as you orbit
+      float facet = step(0.9978, hash31(floor(p * 420.0) + floor(dot(v, n) * 40.0)));
+      col += uSun1Color * facet * pow(max(dot(n, h), 0.0), 6.0) * lit1 * 0.7;
     }
   }
 
@@ -383,14 +462,14 @@ void main() {
     if (uUseNight > 0.5) {
       lights = texture2D(uNight, vUv).rgb * 1.2;
     } else {
-      float clusters = smoothstep(0.3, 0.75, fbm(p * 3.0 + 17.0) * 0.5 + 0.5);
-      float towns = smoothstep(0.55, 0.95, fbm3(p * 28.0) * 0.5 + 0.5);
-      float sparks = step(0.982, hash31(floor(p * 160.0)));
-      lights = vec3(1.0, 0.78, 0.45) * clusters * (towns * 0.9 + sparks * 0.6) * uCityLights;
+      float clusters = smoothstep(0.46, 0.86, fbm(p * 3.2 + 17.0) * 0.5 + 0.5);
+      float towns = smoothstep(0.72, 0.97, fbm3(p * 44.0) * 0.5 + 0.5);
+      float sparks = step(0.988, hash31(floor(p * 360.0)));
+      lights = vec3(1.0, 0.78, 0.48) * clusters * (towns * 0.85 + sparks * 0.5) * uCityLights * 0.65;
       // painted seas are blue-dominant: keep the oceans dark
       if (uUseAlbedo > 0.5) lights *= 1.0 - smoothstep(-0.02, 0.06, base.b - max(base.r, base.g));
     }
-    col += lights * (1.0 - dayMix) * 1.1;
+    col += lights * (1.0 - dayMix) * 1.05;
   }
 
   // night side: city lights + flowing traffic lanes for ecumenopolis
@@ -399,26 +478,29 @@ void main() {
     float fine = smoothstep(0.55, 0.95, fbm3(p * 70.0) * 0.5 + 0.5);
     float districts = smoothstep(0.2, 0.8, fbm(p * 2.2) * 0.5 + 0.5);
     // block-by-block flicker: whole districts breathe slightly
-    float flick = 0.9 + 0.16 * hash31(floor(p * 20.0) + floor(uTime * 1.6));
+    float flick = 0.92 + 0.12 * hash31(floor(p * 24.0) + floor(uTime * 1.4));
     vec3 lights = vec3(1.0, 0.82, 0.5) * (grid * 0.7 + fine * 0.5) * (0.35 + districts * 0.9) * flick;
-    if (uUseNight > 0.5) lights = texture2D(uNight, vUv).rgb * 1.2;
-    // traffic lanes: bright dashes streaming along latitude-parallel rings
-    float lon = atan(vPosObj.z, vPosObj.x) / 6.28318 + 0.5;
-    float lanes = 0.0;
-    for (int i = 0; i < 4; i++) {
-      float fi = float(i);
-      float laneLat = -0.42 + fi * 0.27 + hash11(uSeed + fi) * 0.1;
-      float band = exp(-pow((vPosObj.y - laneLat) * 110.0, 2.0));
-      float dir = mix(-1.0, 1.0, step(0.5, hash11(fi + uSeed * 3.0)));
-      float dashes = smoothstep(0.82, 0.98, fract((lon * dir + uTime * (0.014 + fi * 0.004)) * 34.0));
-      lanes += band * dashes;
+    if (uUseNight > 0.5) {
+      lights = texture2D(uNight, vUv).rgb * 1.18 * flick;
+    } else {
+      // procedural skylane streams only when no authored 4K night map exists
+      float lon = atan(vPosObj.z, vPosObj.x) / 6.28318 + 0.5;
+      float lanes = 0.0;
+      for (int i = 0; i < 3; i++) {
+        float fi = float(i);
+        float laneLat = -0.32 + fi * 0.32 + hash11(uSeed + fi) * 0.06;
+        float band = exp(-pow((vPosObj.y - laneLat) * 260.0, 2.0));
+        float dir = mix(-1.0, 1.0, step(0.5, hash11(fi + uSeed * 3.0)));
+        float stream = 0.4 + 0.6 * sin((lon * dir + uTime * (0.008 + fi * 0.002)) * 90.0);
+        lanes += band * stream;
+      }
+      lights += vec3(1.0, 0.84, 0.58) * lanes * 0.25;
     }
-    lights += vec3(0.85, 0.95, 1.0) * lanes * 1.4;
-    col += lights * (1.0 - dayMix) * 1.2;
+    col += lights * (1.0 - dayMix) * 1.12;
     col += lights * 0.012; // barely-there glow bleeding into day side
     // day side: fleeting micro-glints (ship hulls catching the sun)
-    float glint = step(0.9965, hash31(floor(p * 90.0) + floor(uTime * 2.5)));
-    col += vec3(1.0) * glint * dayMix * 0.3;
+    float glint = step(0.9978, hash31(floor(p * 140.0) + floor(uTime * 2.5)));
+    col += vec3(1.0) * glint * dayMix * 0.2;
   }
 
   // self-emission (lava / lightning / Starkiller): incandescent cores shift
@@ -432,8 +514,11 @@ void main() {
     col = mix(col, col * (0.6 + shift * 1.1), 0.24);
   }
 
-  // atmosphere rim
-  col += uAtmoColor * rim * (0.12 + 0.55 * dayMix) * 0.55;
+  // aerial perspective + Rayleigh horizon limb haze across the lit atmosphere
+  float limbHaze = pow(1.0 - max(dot(n, v), 0.0), 2.8) * uAtmoAmount;
+  vec3 horizonCol = mix(uAtmoColor, vec3(1.0, 0.62, 0.38), smoothstep(0.28, -0.05, d1) * 0.45);
+  col = mix(col, horizonCol * (0.18 + 0.82 * dayMix), limbHaze * 0.42);
+  col += uAtmoColor * rim * (0.08 + 0.58 * dayMix) * (0.28 + uAtmoAmount * 0.42);
 
   gl_FragColor = vec4(col, 1.0);
 }
@@ -457,37 +542,34 @@ varying vec3 vPosW;
 varying vec3 vPosObj;
 
 ${NOISE_GLSL}
+${CLOUD_PATTERN_GLSL}
 
 void main() {
-  vec3 p = vPosObj * 3.2 + vec3(uSeed);
-  p.xz += uTime * uSpeed;
-  float cover = fbm(p) * 0.5 + 0.5;
-  float detail = fbm3(p * 3.5 + uTime * 0.002) * 0.5 + 0.5;
-  float alpha = smoothstep(1.0 - uDensity - 0.18, 1.0 - uDensity + 0.22, cover * 0.72 + detail * 0.28);
+  float detail;
+  float alpha = cloudPattern(normalize(vPosObj), uSeed, uTime, uSpeed, uDensity, detail);
+  if (alpha < 0.01) discard;
 
   vec3 n = normalize(vNormalW);
   float d1 = dot(n, uSun1Dir);
   float d2 = dot(n, uSun2Dir);
-  float lit1 = clamp(d1 * 1.1, 0.0, 1.0);
-  float lit2 = clamp(d2 * 1.1, 0.0, 1.0) * uHasSun2 * 0.55;
+  float lit1 = pow(max(d1, 0.0), 0.82);
+  float lit2 = pow(max(d2, 0.0), 0.82) * uHasSun2 * 0.55;
   // clouds pick up the same grazing sunset scatter along the terminator and a
-  // subtle cloud-top self-shade so decks read with soft thickness
-  vec3 graze = vec3(1.0, 0.58, 0.36);
-  vec3 tint1 = mix(graze, vec3(1.0), smoothstep(-0.04, 0.36, d1));
-  vec3 tint2 = mix(graze, vec3(1.0), smoothstep(-0.04, 0.36, d2));
-  float selfShade = 0.84 + detail * 0.22;
+  // subtle cloud-top self-shade so cyclone bands read with real depth
+  vec3 graze = vec3(1.0, 0.55, 0.34);
+  vec3 tint1 = mix(graze, vec3(1.0), smoothstep(-0.04, 0.34, d1));
+  vec3 tint2 = mix(graze, vec3(1.0), smoothstep(-0.04, 0.34, d2));
+  float selfShade = 0.78 + detail * 0.28;
   vec3 lightCol = uSun1Color * tint1 * lit1 + uSun2Color * tint2 * lit2;
-  vec3 col = uTint * selfShade * (vec3(0.055) + lightCol * 0.96);
-  gl_FragColor = vec4(col, alpha * 0.72);
+  vec3 col = uTint * selfShade * (vec3(0.045) + lightCol * 0.98);
+  gl_FragColor = vec4(col, alpha * 0.76);
 }
 `
 
 export const ATMO_VERT = /* glsl */ `
-varying vec3 vN;
 varying vec3 vNW;
 varying vec3 vPosW;
 void main() {
-  vN = normalize(normalMatrix * normal);
   vNW = normalize(mat3(modelMatrix) * normal);
   vec4 wp = modelMatrix * vec4(position, 1.0);
   vPosW = wp.xyz;
@@ -504,23 +586,28 @@ uniform vec3 uSun1Color;
 uniform vec3 uSun2Dir;
 uniform float uHasSun2;
 uniform vec3 uGlow; // night-side self-glow (lava worlds light their own sky)
-varying vec3 vN;
 varying vec3 vNW;
 varying vec3 vPosW;
 void main() {
-  float intensity = pow(max(0.62 - dot(normalize(vN), vec3(0.0, 0.0, 1.0)), 0.0), 4.2);
+  // On a BackSide outer shell (r = 1.065), dot(-nw, v) is 0.0 right at the
+  // silhouette edge and rises smoothly inward to ~0.35 at the planet limb,
+  // guaranteeing a physically seamless fade to zero with zero hard shell edge.
   vec3 nw = normalize(vNW);
+  vec3 v = normalize(cameraPosition - vPosW);
+  float rimDepth = clamp(dot(-nw, v), 0.0, 1.0);
+  float intensity = pow(smoothstep(0.0, 0.44, rimDepth), 3.1);
+
   float s = max(dot(nw, uSun1Dir), mix(-1.0, dot(nw, uSun2Dir), uHasSun2));
-  // the lit limb scatters sunlight; the night limb keeps only a faint airglow
-  float day = smoothstep(-0.25, 0.4, s);
-  // sunset band where the terminator meets the limb
-  float dusk = smoothstep(-0.3, -0.02, s) * (1.0 - smoothstep(-0.02, 0.3, s));
-  // forward scattering: a sun behind the world lights the whole rim
-  float forward = pow(max(dot(normalize(vPosW - cameraPosition), uSun1Dir), 0.0), 6.0);
-  vec3 col = uColor * (0.1 + day * 0.9) + vec3(1.0, 0.52, 0.26) * dusk * 0.7 + uSun1Color * forward * 0.8;
+  float day = smoothstep(-0.22, 0.38, s);
+  // subtle warm scatter near the terminator blended with the world's own atmosphere hue
+  float dusk = smoothstep(-0.26, 0.02, s) * (1.0 - smoothstep(0.02, 0.30, s));
+  // Mie forward scattering when the sun passes behind the limb
+  float forward = pow(max(dot(normalize(vPosW - cameraPosition), uSun1Dir), 0.0), 7.0);
+  vec3 duskHue = mix(uColor, vec3(1.0, 0.58, 0.32), 0.38);
+  vec3 col = uColor * (0.08 + day * 0.92) + duskHue * dusk * 0.22 + uSun1Color * forward * 0.75;
   col += uGlow * (1.0 - day);
-  float breath = 1.0 + 0.05 * sin(uTime * 0.55); // slow atmospheric breathing
-  gl_FragColor = vec4(col, 1.0) * intensity * (1.1 + uDensity * 1.3) * breath;
+  float breath = 1.0 + 0.03 * sin(uTime * 0.55);
+  gl_FragColor = vec4(col, 1.0) * intensity * (0.75 + uDensity * 1.15) * breath;
 }
 `
 
@@ -689,10 +776,10 @@ varying float vLife;
 void main() {
   float life = fract(uTime * aSpeed + aPhase);
   vLife = life;
-  vec3 pos = aDir * (1.005 + life * 0.13);
+  vec3 pos = aDir * (1.003 + life * 0.055);
   vec4 mv = modelViewMatrix * vec4(pos, 1.0);
   gl_Position = projectionMatrix * mv;
-  gl_PointSize = clamp((2.6 - life * 2.0) * uPixelRatio * (60.0 / -mv.z), 0.5, 5.0);
+  gl_PointSize = clamp((1.5 - life * 1.1) * uPixelRatio * (52.0 / -mv.z), 0.5, 2.8);
 }
 `
 
@@ -700,10 +787,12 @@ export const SPARK_FRAG = /* glsl */ `
 varying float vLife;
 void main() {
   vec2 c = gl_PointCoord - 0.5;
-  if (length(c) > 0.5) discard;
+  float d = length(c);
+  if (d > 0.5) discard;
+  float soft = exp(-d * d * 14.0);
   float fade = (1.0 - vLife) * (1.0 - vLife);
-  vec3 col = mix(vec3(1.0, 0.72, 0.25), vec3(0.8, 0.2, 0.05), vLife);
-  gl_FragColor = vec4(col, fade * 0.9);
+  vec3 col = mix(vec3(1.0, 0.65, 0.2), vec3(0.85, 0.18, 0.04), vLife);
+  gl_FragColor = vec4(col, soft * fade * 0.72);
 }
 `
 
@@ -728,7 +817,7 @@ void main() {
 }
 `
 
-/** Vertical lightning column billboard (Exegol). Flash timing per-column. */
+/** Atmospheric sheet-lightning arc hugging dark storm worlds (Exegol). */
 export const BOLT_VERT = /* glsl */ `
 varying vec2 vUv;
 void main() {
@@ -746,24 +835,27 @@ ${NOISE_GLSL}
 
 void main() {
   float tick = floor(uTime * 2.2 + uId * 7.31);
-  float on = step(0.45, hash11(tick + uId));
-  // sub-frame flicker inside the flash window
-  float strobe = 0.6 + 0.4 * hash11(floor(uTime * 26.0) + uId);
-  float jag = snoise(vec3(vUv.y * 7.0, tick + uId, 0.0)) * 0.16;
-  float d = abs(vUv.x - 0.5 + jag);
-  float core = smoothstep(0.045, 0.0, d);
-  float glow = smoothstep(0.3, 0.0, d) * 0.45;
-  float vert = smoothstep(0.0, 0.08, vUv.y) * smoothstep(1.0, 0.7, vUv.y);
-  // ground flare where the bolt strikes
-  float base = smoothstep(0.16, 0.0, vUv.y) * smoothstep(0.5, 0.0, d) * 0.9;
-  vec3 col = mix(vec3(0.45, 0.6, 1.0), vec3(1.0), core);
-  gl_FragColor = vec4(col, ((core + glow) * vert + base) * on * strobe);
+  float on = step(0.84, hash11(tick + uId));
+  if (on < 0.5) discard;
+  float strobe = 0.55 + 0.45 * hash11(floor(uTime * 24.0) + uId);
+  vec2 c = vUv - 0.5;
+  float r = length(c);
+  if (r > 0.5) discard;
+  // subtle deep-blue under-cloud flash + razor-thin forked electric arc
+  float cloudFlash = exp(-r * r * 12.0) * 0.24;
+  float jag = snoise(vec3(vUv.y * 16.0, tick + uId, 0.0)) * 0.16;
+  float branch = snoise(vec3(vUv.y * 28.0, tick + uId + 5.1, 0.0)) * 0.12;
+  float d1 = abs(vUv.x - 0.5 + jag);
+  float d2 = abs((vUv.x - 0.5 + jag) - (vUv.y - 0.45) * 0.55 + branch);
+  float env = smoothstep(0.48, 0.12, r);
+  float vein = max(smoothstep(0.012, 0.0, d1), smoothstep(0.008, 0.0, d2) * step(0.45, vUv.y)) * env;
+  vec3 col = mix(vec3(0.32, 0.52, 1.0), vec3(0.86, 0.94, 1.0), vein);
+  gl_FragColor = vec4(col * 1.25, (cloudFlash + vein * 1.05) * strobe);
 }
 `
 
-/** Death Star: procedural greeble panels, equator trench, superlaser dish.
- *  uBuild < 1 renders the DS2 half-built state: the incomplete region keeps
- *  only its structural skeleton (grid girders), the rest is discarded. */
+/** Death Star: multi-scale gunmetal hull plating, recessed equator trench,
+ *  concave superlaser dish, and DS-2 unfinished deck superstructure + core. */
 export const DEATHSTAR_FRAG = /* glsl */ `
 uniform float uSeed;
 uniform float uTime;
@@ -775,81 +867,116 @@ uniform vec3 uCapDir; // center of DS-2's unbuilt cap
 varying vec3 vNormalW;
 varying vec3 vPosW;
 varying vec3 vPosObj;
+varying vec3 vTanW;
+varying vec3 vBitW;
 
 ${NOISE_GLSL}
 
 void main() {
   vec3 n = normalize(vNormalW);
   vec3 v = normalize(cameraPosition - vPosW);
-  vec3 p = vPosObj;
+  vec3 p = normalize(vPosObj);
   float lat = p.y;
   float lon = atan(p.z, p.x);
+  float cosLat = max(sqrt(max(1.0 - lat * lat, 0.0)), 0.18);
 
-  // panel grid in spherical coords
-  vec2 panel = vec2(lon * 22.0, lat * 30.0);
-  vec2 panelId = floor(panel);
-  vec2 panelUv = fract(panel);
-  float shade = 0.82 + hash31(vec3(panelId, uSeed)) * 0.3;
-  float greeble = fbm3(p * 40.0 + uSeed) * 0.12;
-  float edge = max(
-    smoothstep(0.06, 0.0, min(panelUv.x, 1.0 - panelUv.x)),
-    smoothstep(0.06, 0.0, min(panelUv.y, 1.0 - panelUv.y)));
+  // Equal-area spherical panel grids at two scales so poles never pinch
+  vec2 macroGrid = vec2(lon * 14.0 * cosLat, lat * 26.0);
+  vec2 microGrid = vec2(lon * 46.0 * cosLat, lat * 82.0);
+  vec2 mId = floor(macroGrid);
+  vec2 mUv = fract(macroGrid);
+  vec2 sId = floor(microGrid);
+  vec2 sUv = fract(microGrid);
 
-  // DS-2's unfinished cap: one contiguous region (its iconic silhouette), not
-  // scattered holes. Ragged border, and only structural girders remain inside.
+  float mShade = 0.78 + hash31(vec3(mId, uSeed)) * 0.34;
+  float sShade = 0.86 + hash31(vec3(sId, uSeed + 4.0)) * 0.28;
+  float greeble = fbm3(p * 34.0 + uSeed) * 0.12 + fbm3(p * 92.0) * 0.06;
+  float seamM = max(
+    smoothstep(0.055, 0.0, min(mUv.x, 1.0 - mUv.x)),
+    smoothstep(0.055, 0.0, min(mUv.y, 1.0 - mUv.y)));
+  float seamS = max(
+    smoothstep(0.08, 0.0, min(sUv.x, 1.0 - sUv.x)),
+    smoothstep(0.08, 0.0, min(sUv.y, 1.0 - sUv.y)));
+
+  // DS-2's unfinished cavity: ragged armored hull edge revealing multi-deck
+  // structural trusses and a deep amber-blue reactor glow
   if (uBuild < 0.999) {
     float capAng = acos(clamp(dot(p, normalize(uCapDir)), -1.0, 1.0));
-    float ragged = fbm(p * 2.6 + uSeed) * 0.22;
-    float open = smoothstep(1.15 + ragged, 1.05 + ragged, capAng);
+    float ragged = fbm(p * 3.4 + uSeed) * 0.24 + fbm3(p * 11.0) * 0.08;
+    float open = smoothstep(1.16 + ragged, 1.06 + ragged, capAng);
     if (open > 0.5) {
-      // ribs run along the panel grid; everything between them is open space
-      float rib = max(
-        smoothstep(0.12, 0.0, min(panelUv.x, 1.0 - panelUv.x)),
-        smoothstep(0.12, 0.0, min(panelUv.y, 1.0 - panelUv.y)));
-      if (rib < 0.5) discard;
+      vec2 trussUv = fract(vec2(lon * 28.0 * cosLat, lat * 52.0));
+      float deck = smoothstep(0.11, 0.0, min(trussUv.y, 1.0 - trussUv.y));
+      float strut = smoothstep(0.09, 0.0, min(trussUv.x, 1.0 - trussUv.x)) * step(0.32, hash31(vec3(floor(vec2(lon * 28.0 * cosLat, lat * 52.0)), uSeed)));
+      float rib = max(deck, strut);
+      if (rib < 0.45) discard;
       float lit = clamp(dot(n, uSun1Dir), 0.0, 1.0);
-      vec3 girder = vec3(0.4, 0.44, 0.5) * (0.35 + 0.75 * lit);
+      float coreProx = smoothstep(1.05, 0.15, capAng);
+      vec3 girder = vec3(0.28, 0.32, 0.38) * (0.28 + 0.85 * lit);
+      girder += vec3(0.95, 0.58, 0.22) * coreProx * 0.45;
       gl_FragColor = vec4(girder, 1.0);
       return;
     }
   }
 
-  vec3 base = vec3(0.58, 0.61, 0.66) * shade + greeble;
+  // Subtle normal perturbation from greeble plating
+  vec3 dishAxis = normalize(uDishDir);
+  float ang = acos(clamp(dot(p, dishAxis), -1.0, 1.0));
+  float dish = smoothstep(0.36, 0.33, ang);
+  float dishRim = smoothstep(0.025, 0.0, abs(ang - 0.345));
 
-  // equatorial trench
-  float trench = smoothstep(0.05, 0.03, abs(lat));
-  base = mix(base, base * 0.42, trench);
+  // Tilt normal inward across the concave superlaser dish so sunlight creates real concavity
+  if (dish > 0.01) {
+    vec3 radial = normalize(p - dishAxis * dot(p, dishAxis) + vec3(1e-4));
+    n = normalize(mix(n, normalize(n - radial * 0.72), dish));
+  }
 
-  // superlaser dish: concave disc facing uDishDir, with concentric terracing
-  float ang = acos(clamp(dot(p, normalize(uDishDir)), -1.0, 1.0));
-  float dish = smoothstep(0.42, 0.39, ang);
-  float dishRing = smoothstep(0.035, 0.0, abs(ang - 0.405));
-  float terrace = 0.5 + 0.5 * sin(ang * 62.0);
-  base = mix(base, base * (0.28 + terrace * 0.16), dish);
-  base += vec3(0.55, 0.6, 0.68) * dishRing * 0.55;
-  // dish focus lens: sinister green core
-  base += vec3(0.25, 0.7, 0.38) * smoothstep(0.07, 0.0, ang) * 1.1;
+  // Dark gunmetal Imperial hull palette (cold durasteel, not beige)
+  vec3 base = vec3(0.22, 0.25, 0.30) * mShade * sShade + vec3(greeble * 0.42);
 
-  float lit = clamp(dot(n, uSun1Dir), 0.0, 1.0);
-  vec3 col = base * (uSun1Color * (0.12 + lit * 0.95));
+  // Equatorial trench with dark interior shadow
+  float trench = smoothstep(0.042, 0.022, abs(lat));
+  base = mix(base, vec3(0.06, 0.07, 0.09), trench * 0.9);
 
-  // emissive window specks, denser near the trench, flickering faintly
-  float windows = step(0.986, hash31(vec3(panelId * 3.0, uSeed + 9.0)));
-  float wFlick = 0.7 + 0.3 * hash31(vec3(panelId, floor(uTime * 1.2)));
-  col += vec3(0.75, 0.85, 1.0) * windows * wFlick * (0.25 + trench * 0.6) * (1.0 - dish);
+  // Superlaser dish concentric ribs & emitter spokes
+  float dishPhi = atan(dot(p, normalize(cross(vec3(0.0, 1.0, 0.0), dishAxis))), dot(p, normalize(cross(dishAxis, cross(vec3(0.0, 1.0, 0.0), dishAxis)))));
+  float rings = smoothstep(0.86, 0.96, 0.5 + 0.5 * sin(ang * 95.0));
+  float spokes = smoothstep(0.9, 0.98, 0.5 + 0.5 * cos(dishPhi * 8.0));
+  base = mix(base, vec3(0.16, 0.19, 0.24) * (0.78 + rings * 0.28 + spokes * 0.2), dish);
+  base += vec3(0.36, 0.40, 0.46) * dishRim * 0.42;
 
-  col *= 1.0 - edge * 0.35; // panel seams
+  vec3 coolSun = mix(uSun1Color, vec3(0.92, 0.96, 1.0), 0.45);
+  float lit = pow(max(dot(n, uSun1Dir), 0.0), 0.9);
+  vec3 h = normalize(uSun1Dir + v);
+  float spec = pow(max(dot(n, h), 0.0), 42.0) * (0.32 - trench * 0.22);
+  vec3 col = base * (coolSun * (0.06 + lit * 0.96)) + coolSun * spec * 0.36;
+
+  // Sinister emerald focusing emitter at dish center
+  col += vec3(0.18, 0.92, 0.42) * smoothstep(0.055, 0.0, ang) * 1.45;
+
+  // Thin horizontal viewport light strips (not full square tiles)
+  float strip = smoothstep(0.38, 0.46, sUv.y) * smoothstep(0.62, 0.54, sUv.y) *
+                smoothstep(0.16, 0.28, sUv.x) * smoothstep(0.84, 0.72, sUv.x);
+  float win = step(0.955, hash31(vec3(sId, uSeed + 9.0))) * strip;
+  float trenchLights = step(0.9, hash31(vec3(sId * 2.0, uSeed + 3.0))) * trench * strip;
+  float wFlick = 0.75 + 0.25 * hash31(vec3(sId, floor(uTime * 1.1)));
+  col += vec3(0.88, 0.94, 1.0) * win * wFlick * 0.75 * (1.0 - dish);
+  col += vec3(1.0, 0.82, 0.52) * trenchLights * 1.15;
+
+  col *= 1.0 - seamM * 0.34 - seamS * 0.16;
   gl_FragColor = vec4(col, 1.0);
 }
 `
 
-/** Instanced asteroids with simple lambert + rim (Alderaan graveyard). */
+/** Instanced asteroids: craggy shaded basalt/slate fragments with subtle molten core cracks. */
 export const ASTEROID_VERT = /* glsl */ `
 attribute float aShade;
 varying vec3 vNormalW;
+varying vec3 vPosObj;
 varying float vShade;
 void main() {
   vShade = aShade;
+  vPosObj = position;
   vec4 wp = modelMatrix * instanceMatrix * vec4(position, 1.0);
   vNormalW = normalize(mat3(modelMatrix) * mat3(instanceMatrix) * normal);
   gl_Position = projectionMatrix * viewMatrix * wp;
@@ -860,12 +987,30 @@ export const ASTEROID_FRAG = /* glsl */ `
 uniform vec3 uSun1Dir;
 uniform vec3 uSun1Color;
 varying vec3 vNormalW;
+varying vec3 vPosObj;
 varying float vShade;
+
+${NOISE_GLSL}
+
 void main() {
-  vec3 n = normalize(vNormalW);
-  float lit = clamp(dot(n, uSun1Dir), 0.0, 1.0);
-  vec3 base = mix(vec3(0.32, 0.3, 0.28), vec3(0.55, 0.52, 0.48), vShade);
-  gl_FragColor = vec4(base * (0.08 + lit * 0.95) * uSun1Color, 1.0);
+  vec3 micro = vec3(
+    fbm3(vPosObj * 6.5 + vec3(vShade * 9.0)),
+    fbm3(vPosObj * 6.5 + vec3(vShade * 9.0 + 3.1)),
+    fbm3(vPosObj * 6.5 + vec3(vShade * 9.0 + 7.3))
+  ) * 0.32;
+  vec3 n = normalize(vNormalW + micro);
+  float grain = fbm3(vPosObj * 5.0 + vec3(vShade * 12.0)) * 0.5 + 0.5;
+  float lit = pow(max(dot(n, uSun1Dir), 0.0), 0.92);
+  vec3 darkRock = vec3(0.08, 0.09, 0.12);
+  vec3 lightRock = vec3(0.21, 0.20, 0.22);
+  vec3 base = mix(darkRock, lightRock, vShade * 0.55 + grain * 0.45);
+  vec3 col = base * (0.04 + lit * 0.92) * mix(uSun1Color, vec3(0.9, 0.94, 1.0), 0.35);
+  // Subtle cooling magma fractures on core fragments of a shattered world
+  if (vShade > 0.78) {
+    float crack = smoothstep(0.74, 0.94, ridged2(vPosObj * 4.2 + vec3(vShade * 7.0)));
+    col += vec3(1.0, 0.34, 0.06) * crack * 1.15;
+  }
+  gl_FragColor = vec4(col, 1.0);
 }
 `
 

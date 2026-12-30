@@ -295,7 +295,7 @@ export default function PlanetPanel({ body }: { body: CelestialBody }) {
           label={t('suns', lang)}
           value={body.suns?.map((s) => s.name).join(' · ')}
         />
-        {(detailMoons.length > 0 || plainMoons.length > 0 || body.stats?.moonCount) && (
+        {(detailMoons.length > 0 || plainMoons.length > 0 || (body.stats?.moonCount ?? 0) > 0) && (
           <div className="flex justify-between gap-4 border-b border-white/5 py-1.5 text-[12px]">
             <span className="shrink-0 text-slate-400">{t('moons', lang)}</span>
             <span className="flex flex-wrap justify-end gap-x-1.5 gap-y-0.5 text-right text-slate-200">

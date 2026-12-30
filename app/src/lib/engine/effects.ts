@@ -111,7 +111,7 @@ export function buildMistShell(radius: number, color: string, seed: number): Tim
   return { object: mesh, materials: [mat] }
 }
 
-/** Vertical lightning columns rising from the surface (Exegol). */
+/** Tangent storm-cell lightning flashes hugging the upper atmosphere (Exegol). */
 export function buildLightningColumns(count: number, radius: number): TimedEffect {
   const group = new THREE.Group()
   const materials: THREE.ShaderMaterial[] = []
@@ -125,14 +125,14 @@ export function buildLightningColumns(count: number, radius: number): TimedEffec
       depthWrite: false,
       side: THREE.DoubleSide,
     })
-    const plane = new THREE.Mesh(new THREE.PlaneGeometry(radius * 0.3, radius * 0.5), mat)
-    const u = Math.random() * 2 - 1
-    const th = (i / count) * Math.PI * 2 + Math.random() * 0.6
+    const plane = new THREE.Mesh(new THREE.PlaneGeometry(radius * 0.22, radius * 0.22), mat)
+    const u = (Math.random() * 2 - 1) * 0.85
+    const th = (i / count) * Math.PI * 2 + Math.random() * 0.5
     const r = Math.sqrt(1 - u * u)
     const dir = new THREE.Vector3(r * Math.cos(th), u, r * Math.sin(th))
-    plane.position.copy(dir.clone().multiplyScalar(radius * 1.22))
-    // orient the column to stand radially outward
-    plane.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), dir)
+    // sit flush along the upper cloud deck instead of protruding into space
+    plane.position.copy(dir.clone().multiplyScalar(radius * 1.016))
+    plane.quaternion.setFromUnitVectors(new THREE.Vector3(0, 0, 1), dir)
     group.add(plane)
     materials.push(mat)
   }
@@ -162,42 +162,115 @@ export function buildDeathStar(radius: number, half: boolean, seed: number): Tim
   return { object: mesh, materials: [mat] }
 }
 
-/** Spinning ring habitat with a lit inner city band. Unlike a Death Star this
- * is deliberately open at its centre, so its silhouette reads as an orbital
- * habitat at both close and system-view scales. */
+/** Open-channel Glavis Ringworld habitat: armored outer structural band,
+ *  raised rim flanges, lit inner cityscape/biosphere strip and solar sky-rib. */
 export function buildRingworld(radius: number, seed: number): TimedEffect {
   const group = new THREE.Group()
-  const hull = new THREE.MeshStandardMaterial({
-    color: new THREE.Color('#68717d'),
-    metalness: 0.86,
-    roughness: 0.34,
+  const bandHeight = radius * 0.34
+  const wallThick = radius * 0.05
+
+  // Procedural hull & inner city texture baked onto lightweight canvas
+  const innerCv = document.createElement('canvas')
+  innerCv.width = 512
+  innerCv.height = 128
+  const ictx = innerCv.getContext('2d')
+  if (ictx) {
+    ictx.fillStyle = '#0e1726'
+    ictx.fillRect(0, 0, 512, 128)
+    // center illuminated biosphere/sky river band
+    const sky = ictx.createLinearGradient(0, 34, 0, 94)
+    sky.addColorStop(0, '#13283d')
+    sky.addColorStop(0.5, '#2b6f94')
+    sky.addColorStop(1, '#13283d')
+    ictx.fillStyle = sky
+    ictx.fillRect(0, 34, 512, 60)
+    // dense golden-cyan city grid blocks along the inner terraces
+    for (let x = 0; x < 512; x += 6) {
+      for (let y = 10; y < 118; y += 6) {
+        const h = Math.sin(x * 12.9898 + y * 78.233 + seed) * 43758.5453
+        const r = h - Math.floor(h)
+        if (r > 0.56) {
+          ictx.fillStyle = r > 0.84 ? '#ffe4a3' : r > 0.7 ? '#66d9ff' : '#d9984a'
+          ictx.globalAlpha = 0.35 + (r - 0.56) * 1.4
+          ictx.fillRect(x, y, 4, 3)
+        }
+      }
+    }
+    ictx.globalAlpha = 1
+    // structural bulkhead ribs every 32px
+    ictx.fillStyle = '#182230'
+    for (let x = 0; x < 512; x += 32) {
+      ictx.fillRect(x, 0, 2, 128)
+    }
+  }
+  const innerTex = new THREE.CanvasTexture(innerCv)
+  innerTex.wrapS = THREE.RepeatWrapping
+  innerTex.repeat.set(3, 1)
+  innerTex.colorSpace = THREE.SRGBColorSpace
+
+  const outerHull = new THREE.MeshStandardMaterial({
+    color: new THREE.Color('#4d5764'),
+    metalness: 0.72,
+    roughness: 0.48,
   })
-  const habitat = new THREE.MeshStandardMaterial({
-    color: new THREE.Color('#172333'),
-    emissive: new THREE.Color('#4eaac9'),
-    emissiveIntensity: 1.25,
-    metalness: 0.35,
-    roughness: 0.52,
+  const darkStrut = new THREE.MeshStandardMaterial({
+    color: new THREE.Color('#232a35'),
+    metalness: 0.8,
+    roughness: 0.42,
+  })
+  const innerHabitat = new THREE.MeshStandardMaterial({
+    map: innerTex,
+    emissiveMap: innerTex,
+    emissive: new THREE.Color('#d6eeff'),
+    emissiveIntensity: 1.15,
+    metalness: 0.25,
+    roughness: 0.55,
     side: THREE.BackSide,
   })
-  const ring = new THREE.Mesh(new THREE.TorusGeometry(radius, radius * 0.16, 20, 128), hull)
-  ring.rotation.x = Math.PI / 2
-  const inner = new THREE.Mesh(new THREE.TorusGeometry(radius, radius * 0.105, 16, 128), habitat)
-  inner.rotation.x = Math.PI / 2
-  group.add(ring, inner)
 
-  const lights = new THREE.Group()
-  const lightMat = new THREE.MeshBasicMaterial({ color: new THREE.Color('#8cecff') })
-  const count = 24 + (seed % 12)
+  // Outer armored hull shell (open cylinder)
+  const outer = new THREE.Mesh(
+    new THREE.CylinderGeometry(radius, radius, bandHeight, 128, 1, true),
+    outerHull,
+  )
+  // Inner illuminated habitat strip visible inside the ring
+  const inner = new THREE.Mesh(
+    new THREE.CylinderGeometry(radius - wallThick, radius - wallThick, bandHeight * 0.94, 128, 1, true),
+    innerHabitat,
+  )
+  // Top and bottom flat rim flanges capping the structural wall
+  const flangeGeo = new THREE.RingGeometry(radius - wallThick, radius, 128)
+  const topFlange = new THREE.Mesh(flangeGeo, outerHull)
+  topFlange.rotation.x = -Math.PI / 2
+  topFlange.position.y = bandHeight / 2
+  const botFlange = new THREE.Mesh(flangeGeo, outerHull)
+  botFlange.rotation.x = Math.PI / 2
+  botFlange.position.y = -bandHeight / 2
+
+  // External docking ribs & radiator fins around the hull exterior
+  const ribs = new THREE.Group()
+  const ribGeo = new THREE.BoxGeometry(wallThick * 1.1, bandHeight * 1.06, radius * 0.028)
+  const beaconMat = new THREE.MeshBasicMaterial({ color: new THREE.Color('#7ce6ff') })
+  const beaconGeo = new THREE.BoxGeometry(wallThick * 0.5, bandHeight * 0.14, radius * 0.015)
+  const count = 24
   for (let i = 0; i < count; i++) {
-    const angle = (i / count) * Math.PI * 2
-    const light = new THREE.Mesh(new THREE.BoxGeometry(radius * 0.06, radius * 0.018, radius * 0.04), lightMat)
-    light.position.set(Math.cos(angle) * radius, Math.sin(angle) * radius, 0)
-    light.rotation.z = angle
-    lights.add(light)
+    const a = (i / count) * Math.PI * 2
+    const rib = new THREE.Mesh(ribGeo, darkStrut)
+    rib.position.set(Math.cos(a) * (radius + wallThick * 0.2), 0, Math.sin(a) * (radius + wallThick * 0.2))
+    rib.rotation.y = -a
+    ribs.add(rib)
+    if (i % 2 === 0) {
+      const b = new THREE.Mesh(beaconGeo, beaconMat)
+      b.position.set(Math.cos(a) * (radius + wallThick * 0.8), 0, Math.sin(a) * (radius + wallThick * 0.8))
+      b.rotation.y = -a
+      ribs.add(b)
+    }
   }
-  lights.rotation.x = Math.PI / 2
-  group.add(lights)
+
+  // Slight tilt so the visitor immediately sees into the glowing inner cityscape
+  group.rotation.x = 0.34
+  group.rotation.z = -0.14
+  group.add(outer, inner, topFlange, botFlange, ribs)
   return { object: group, materials: [] }
 }
 
@@ -206,7 +279,7 @@ export function buildStationBody(body: { id: string; renderRecipe: { stationVisu
   return buildDeathStar(radius, (body.renderRecipe.effects ?? []).includes('half-built-scaffold'), seed)
 }
 
-/** Slow-tumbling asteroid disk (Alderaan graveyard / destroyed worlds). */
+/** Slow-tumbling craggy asteroid debris field (Alderaan graveyard / destroyed worlds). */
 export function buildAsteroidField(
   count: number,
   innerR: number,
@@ -214,7 +287,21 @@ export function buildAsteroidField(
   sunDir: THREE.Vector3,
   sunColor: THREE.Color,
 ): { object: THREE.Group; update: (dt: number) => void; materials: THREE.ShaderMaterial[] } {
-  const geo = new THREE.IcosahedronGeometry(1, 0)
+  // Procedurally displace an indexed SphereGeometry so computeVertexNormals()
+  // produces smooth, organic craggy asteroid faces instead of faceted low-poly triangles
+  const geo = new THREE.SphereGeometry(1, 16, 12)
+  const posAttr = geo.attributes.position as THREE.BufferAttribute
+  const v = new THREE.Vector3()
+  for (let i = 0; i < posAttr.count; i++) {
+    v.fromBufferAttribute(posAttr, i)
+    const n1 = Math.sin(v.x * 3.4 + 1.1) * Math.cos(v.y * 4.1 - 0.7) * Math.sin(v.z * 2.9 + 2.2)
+    const n2 = Math.sin(v.x * 7.8 - v.z * 6.5) * Math.cos(v.y * 8.2 + 0.5)
+    const ridge = 1 + n1 * 0.32 + n2 * 0.12
+    v.multiplyScalar(ridge)
+    posAttr.setXYZ(i, v.x, v.y, v.z)
+  }
+  geo.computeVertexNormals()
+
   const mat = new THREE.ShaderMaterial({
     vertexShader: ASTEROID_VERT,
     fragmentShader: ASTEROID_FRAG,
@@ -234,8 +321,12 @@ export function buildAsteroidField(
     const tilt = (Math.random() - 0.5) * 0.85
     dummy.position.set(Math.cos(a) * r * Math.cos(tilt), Math.sin(tilt) * r * 0.75, Math.sin(a) * r * Math.cos(tilt))
     dummy.rotation.set(Math.random() * Math.PI, Math.random() * Math.PI, Math.random() * Math.PI)
-    const s = 0.012 + Math.pow(Math.random(), 2.2) * 0.075
-    dummy.scale.set(s, s * (0.6 + Math.random() * 0.8), s)
+    const s = 0.01 + Math.pow(Math.random(), 2.4) * 0.068
+    dummy.scale.set(
+      s * (0.75 + Math.random() * 0.55),
+      s * (0.5 + Math.random() * 0.65),
+      s * (0.7 + Math.random() * 0.55),
+    )
     dummy.updateMatrix()
     mesh.setMatrixAt(i, dummy.matrix)
     shade[i] = Math.random()
@@ -628,6 +719,8 @@ export function buildTraffic(count: number, hostRadius: number, planetId?: strin
     const node = new THREE.Group()
     const shipBuilder = builders[i % builders.length]
     const shipMesh = shipBuilder()
+    // Keep orbital ships realistically scaled in low orbit so they never loom in front of the camera
+    shipMesh.scale.setScalar(0.30)
     node.add(shipMesh)
 
     // engine glow trailing the hull (or subtle beacon for satellites)
@@ -640,19 +733,19 @@ export function buildTraffic(count: number, hostRadius: number, planetId?: strin
         blending: THREE.AdditiveBlending,
         transparent: true,
         depthWrite: false,
-        opacity: isSat ? 0.6 : 0.9,
+        opacity: isSat ? 0.42 : 0.62,
       }),
     )
-    glow.scale.setScalar(isSat ? 0.04 : 0.07)
-    glow.position.z = isSat ? 0.015 : 0.05
+    glow.scale.setScalar(isSat ? 0.014 : 0.022)
+    glow.position.z = isSat ? 0.008 : 0.018
     node.add(glow)
     group.add(node)
 
     lanes.push({
-      radius: hostRadius * (1.45 + Math.random() * 1.3),
+      radius: hostRadius * (1.16 + Math.random() * 0.34),
       tilt: (Math.random() - 0.5) * 0.9,
       phase: Math.random() * Math.PI * 2,
-      speed: (0.05 + Math.random() * 0.1) * (Math.random() < 0.5 ? 1 : -1),
+      speed: (0.045 + Math.random() * 0.085) * (Math.random() < 0.5 ? 1 : -1),
       node,
     })
   }
@@ -666,7 +759,7 @@ export function buildTraffic(count: number, hostRadius: number, planetId?: strin
     opacity: 0,
   })
   const streak = new THREE.Sprite(streakMat)
-  streak.scale.set(0.9, 0.045, 1)
+  streak.scale.set(0.45, 0.022, 1)
   group.add(streak)
   let nextArrival = 4 + Math.random() * 8
 

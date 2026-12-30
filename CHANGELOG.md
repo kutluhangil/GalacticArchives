@@ -2,6 +2,31 @@
 
 ## 2026-12-30
 
+- **Editorial Landing redesign & full 12-archetype planet render overhaul:**
+  - Redesigned `Landing.tsx` into an asymmetric Astrogation Observatory front door with a
+    quiet sticky top bar, an interactive 6-world astrolabe specimen stage (`Mustafar`,
+    `Coruscant`, `Tatooine`, `Naboo`, `Hoth`, `Scarif`), a live 3-era transformation preview
+    (`Clone Wars` / `Empire` / `New Republic` showing Alderaan, Ilum/Starkiller, Yavin 4,
+    Hosnian Prime, Exegol), an asymmetric Archive Rooms showcase using real ship & battle
+    artwork, and a featured worlds index. Skipped the 1.5s post-crawl dead wait when the
+    visitor dismisses the intro.
+  - Audited and overhauled planet rendering across all 12 archetypes + stations + rings in
+    `planet-shaders.ts`, `effects.ts`, and `planet-engine.ts`: derived lava emission and
+    ocean/ice specular masks directly from linear KTX2 albedo channels (fixing Mustafar
+    channel alignment & bloom blowout and verdant/ocean glint), replaced blurry cloud blobs
+    with shared domain-warped swirling cyclone bands (`CLOUD_PATTERN_GLSL`), eliminated the
+    hard outer atmosphere edge and polar orange tint band in `ATMO_FRAG`, upgraded bump
+    mapping to a 2.5-texel Sobel filter with Lommel-Seeliger wrap, tightened Coruscant night
+    lights and scaled/lowered orbital traffic so ships never clip the camera, refined Naboo
+    settlement clusters, rebuilt Exegol lightning as tangent forked storm-cell flashes,
+    restored Peridea's purrgil bone ring visibility, rebuilt `Death Star II` in cold
+    gunmetal plating with a concave normal-tilted superlaser dish and horizontal viewport
+    strips, rebuilt `Glavis Ringworld` as an open-channel habitat showing its glowing inner
+    cityscape, and replaced Alderaan's low-poly faceted icosahedra with smooth displaced
+    basalt/slate asteroids with cooling core fractures.
+  - Fixed a stray `0` rendered in `PlanetPanel` for zero-moon worlds (e.g. Crait) and kept
+    the Photo Mode control bar single-row.
+
 - **Phase 3 interaction & experience:** added Photo / Cinematic Mode (`H` key or camera
   button on `PlanetView`) that hides all HUD chrome, exposes a live Sun Angle / terminator
   slider (`PlanetEngine.setSunAngleDeg`) updating surface, clouds, atmosphere, rings,

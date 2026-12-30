@@ -1,17 +1,186 @@
-// Landing: the archive's front door. Load sequence is one orchestrated beat —
-// crawl line, then a holo scan sweep that reveals the wordmark, then the CTAs.
-// Featured world cards take their gradient straight from each planet's own
-// render palette and are labelled with its canon Galactic Atlas grid
-// reference, so the page is built from the archive's real material.
+// Landing: the archive's editorial front door. Opens with an optional film
+// crawl (skipped under reduced motion or repeat visits), then settles into an
+// asymmetric observatory hero with an interactive world specimen stage, a live
+// era-transformation preview, archive rooms, and featured worlds. Zero Three.js
+// is imported here so first paint stays fast while GalaxyView preloads on idle.
 
 import { useEffect, useRef, useState } from 'react'
 import { Link } from 'react-router'
-import type { CelestialBody } from '../types/lore'
+import type { CelestialBody, EraId } from '../types/lore'
 import { L, loadAllPlanets } from '../lib/lore'
-import { t } from '../lib/ui-strings'
+import { ERA_SHORT, t } from '../lib/ui-strings'
 import { useApp } from '../state/app'
+import Aurebesh from '../components/Aurebesh'
+import HudIcon from '../components/HudIcon'
 
-const FEATURED = ['tatooine', 'coruscant', 'mustafar', 'hoth', 'kamino', 'exegol']
+const FEATURED = ['tatooine', 'coruscant', 'mustafar', 'naboo', 'hoth', 'scarif']
+
+const HERO_SPECIMENS = [
+  {
+    id: 'mustafar',
+    names: { tr: 'Mustafar', en: 'Mustafar' },
+    coord: 'L-19',
+    region: { tr: 'Dış Halka', en: 'Outer Rim' },
+    metric: { tr: '4.200 km · Volkanik', en: '4,200 km · Volcanic' },
+    accent: '#ff6b35',
+  },
+  {
+    id: 'coruscant',
+    names: { tr: 'Coruscant', en: 'Coruscant' },
+    coord: 'L-9',
+    region: { tr: 'Çekirdek Dünyalar', en: 'Core Worlds' },
+    metric: { tr: '12.240 km · Ekümenopolis', en: '12,240 km · Ecumenopolis' },
+    accent: '#66d9ff',
+  },
+  {
+    id: 'tatooine',
+    names: { tr: 'Tatooine', en: 'Tatooine' },
+    coord: 'R-16',
+    region: { tr: 'Dış Halka', en: 'Outer Rim' },
+    metric: { tr: '10.465 km · İkiz Güneşli Çöl', en: '10,465 km · Binary Desert' },
+    accent: '#e8b27a',
+  },
+  {
+    id: 'naboo',
+    names: { tr: 'Naboo', en: 'Naboo' },
+    coord: 'O-17',
+    region: { tr: 'Orta Halka', en: 'Mid Rim' },
+    metric: { tr: '12.120 km · Ilıman', en: '12,120 km · Temperate' },
+    accent: '#7cd4b8',
+  },
+  {
+    id: 'hoth',
+    names: { tr: 'Hoth', en: 'Hoth' },
+    coord: 'K-18',
+    region: { tr: 'Dış Halka', en: 'Outer Rim' },
+    metric: { tr: '7.200 km · Buzul', en: '7,200 km · Glacial' },
+    accent: '#b8dcff',
+  },
+  {
+    id: 'scarif',
+    names: { tr: 'Scarif', en: 'Scarif' },
+    coord: 'S-15',
+    region: { tr: 'Dış Halka', en: 'Outer Rim' },
+    metric: { tr: 'Tropikal Takımada', en: 'Tropical Archipelago' },
+    accent: '#5ce1d6',
+  },
+] as const
+
+const ERA_SHOWCASE: Record<
+  Exclude<EraId, 'old-republic'>,
+  {
+    span: string
+    summary: { tr: string; en: string }
+    shifts: {
+      id: string
+      name: string
+      coord: string
+      status: { tr: string; en: string }
+      tone: 'cyan' | 'gold' | 'red'
+      note: { tr: string; en: string }
+    }[]
+  }
+> = {
+  'clone-wars': {
+    span: '22 BBY – 19 BBY',
+    summary: {
+      tr: 'Cumhuriyet ile Ayrılıkçılar arasındaki galaktik cepheler. Alderaan ayakta, Ilum hâlâ kutsal bir Jedi buz dünyası.',
+      en: 'Republic and Separatist fronts across the galaxy. Alderaan stands intact, and Ilum remains a sacred Jedi ice world.',
+    },
+    shifts: [
+      {
+        id: 'alderaan',
+        name: 'Alderaan',
+        coord: 'M-10',
+        status: { tr: 'Cumhuriyet', en: 'Republic' },
+        tone: 'cyan',
+        note: { tr: 'Çekirdek’in barışçıl diplomasi merkezi.', en: 'Peaceful diplomatic jewel of the Core.' },
+      },
+      {
+        id: 'ilum',
+        name: 'Ilum',
+        coord: 'G-7',
+        status: { tr: 'Jedi Tapınağı', en: 'Jedi Temple' },
+        tone: 'cyan',
+        note: { tr: 'Kyber kristallerinin toplandığı bozulmamış buzul.', en: 'Untouched glacier where kyber crystals are gathered.' },
+      },
+      {
+        id: 'yavin-4',
+        name: 'Yavin 4',
+        coord: 'P-6',
+        status: { tr: 'Terk Edilmiş Ay', en: 'Uninhabited Moon' },
+        tone: 'gold',
+        note: { tr: 'Yörünge sakin; Ölüm Yıldızı henüz gelmedi.', en: 'Quiet orbit; the Death Star has not yet arrived.' },
+      },
+    ],
+  },
+  empire: {
+    span: '19 BBY – 4 ABY',
+    summary: {
+      tr: 'Ölüm Yıldızı yörüngeye giriyor, Alderaan asteroit enkazına dönüşüyor ve İsyan cepheleri haritada kızarıyor.',
+      en: 'The Death Star enters orbit, Alderaan shatters into an asteroid graveyard, and Rebel battle fronts ignite across the map.',
+    },
+    shifts: [
+      {
+        id: 'alderaan',
+        name: 'Alderaan',
+        coord: 'M-10',
+        status: { tr: '0 BBY · Yok Edildi', en: '0 BBY · Destroyed' },
+        tone: 'red',
+        note: { tr: '3B sahnede gezegen yerine enkaz kuşağı render edilir.', en: 'Renders as a tumbling asteroid graveyard in 3D.' },
+      },
+      {
+        id: 'ilum',
+        name: 'Ilum',
+        coord: 'G-7',
+        status: { tr: 'İmparatorluk Kazısı', en: 'Imperial Mining' },
+        tone: 'gold',
+        note: { tr: 'Ekvator boyunca kyber şerit madenciliği başladı.', en: 'Kyber strip-mining begins across the equatorial crust.' },
+      },
+      {
+        id: 'yavin-4',
+        name: 'Yavin 4',
+        coord: 'P-6',
+        status: { tr: 'Ölüm Yıldızı I Yörüngede', en: 'Death Star I in Orbit' },
+        tone: 'red',
+        note: { tr: 'İsyan üssü üzerinde aktif savaş istasyonu.', en: 'Active battle station looming over the Rebel base.' },
+      },
+    ],
+  },
+  'new-republic': {
+    span: '5 ABY – 35 ABY',
+    summary: {
+      tr: 'İlk Düzen Ilum’u Starkiller Üssü’ne oyuyor; Hosnian Prime düşüyor ve Exegol’da son filo toplanıyor.',
+      en: 'The First Order hollows Ilum into Starkiller Base, Hosnian Prime falls, and the citizens’ fleet gathers above Exegol.',
+    },
+    shifts: [
+      {
+        id: 'ilum',
+        name: 'Starkiller Üssü',
+        coord: 'G-7',
+        status: { tr: 'Süper Silah', en: 'Superweapon' },
+        tone: 'red',
+        note: { tr: 'Ekvatoral termal osilatör yarığı 3B yüzeyde parlar.', en: 'Equatorial thermal oscillator trench glows live in 3D.' },
+      },
+      {
+        id: 'hosnian-prime',
+        name: 'Hosnian Prime',
+        coord: 'M-12',
+        status: { tr: '34 ABY · Yok Edildi', en: '34 ABY · Destroyed' },
+        tone: 'red',
+        note: { tr: 'Yeni Cumhuriyet başkenti Starkiller atışıyla silindi.', en: 'New Republic capital erased by Starkiller fire.' },
+      },
+      {
+        id: 'exegol',
+        name: 'Exegol',
+        coord: 'F-7',
+        status: { tr: '35 ABY · Son Savaş', en: '35 ABY · Final Battle' },
+        tone: 'gold',
+        note: { tr: 'Bilinmeyen Bölgeler’de fırtınalı Sith kalesi.', en: 'Storm-lashed Sith citadel in the Unknown Regions.' },
+      },
+    ],
+  },
+}
 
 /** Lightweight drifting starfield — 2D canvas keeps the landing LCP cheap
  *  while the WebGL engines stay behind the route split. */
@@ -27,7 +196,7 @@ function Starfield({ still }: { still: boolean }) {
     const dpr = Math.min(window.devicePixelRatio, 2)
     let w = 0
     let h = 0
-    let stars: { x: number; y: number; r: number; a: number; tw: number }[] = []
+    let stars: { x: number; y: number; r: number; a: number; tw: number; tint: string }[] = []
 
     const seed = () => {
       w = canvas.clientWidth
@@ -35,14 +204,18 @@ function Starfield({ still }: { still: boolean }) {
       canvas.width = w * dpr
       canvas.height = h * dpr
       ctx.setTransform(dpr, 0, 0, dpr, 0, 0)
-      const count = Math.round((w * h) / 5200)
-      stars = Array.from({ length: count }, () => ({
-        x: Math.random() * w,
-        y: Math.random() * h,
-        r: Math.random() < 0.86 ? 0.55 + Math.random() * 0.7 : 1.1 + Math.random() * 0.9,
-        a: 0.25 + Math.random() * 0.6,
-        tw: Math.random() < 0.3 ? 0.4 + Math.random() * 1.6 : 0,
-      }))
+      const count = Math.round((w * h) / 4800)
+      stars = Array.from({ length: count }, () => {
+        const roll = Math.random()
+        return {
+          x: Math.random() * w,
+          y: Math.random() * h,
+          r: roll < 0.85 ? 0.55 + Math.random() * 0.65 : 1.15 + Math.random() * 0.85,
+          a: 0.22 + Math.random() * 0.62,
+          tw: Math.random() < 0.3 ? 0.4 + Math.random() * 1.4 : 0,
+          tint: roll > 0.93 ? '255, 224, 172' : roll > 0.8 ? '164, 212, 255' : '220, 232, 252',
+        }
+      })
     }
     seed()
 
@@ -53,7 +226,7 @@ function Starfield({ still }: { still: boolean }) {
       ctx.clearRect(0, 0, w, h)
       for (const s of stars) {
         const alpha = s.tw ? s.a * (0.72 + 0.28 * Math.sin(time * s.tw + s.x)) : s.a
-        ctx.fillStyle = `rgba(214, 230, 255, ${alpha})`
+        ctx.fillStyle = `rgba(${s.tint}, ${alpha})`
         ctx.beginPath()
         ctx.arc(s.x, s.y, s.r, 0, Math.PI * 2)
         ctx.fill()
@@ -73,30 +246,41 @@ function Starfield({ still }: { still: boolean }) {
     }
   }, [still])
 
-  return <canvas ref={ref} aria-hidden className="absolute inset-0 h-full w-full" />
+  return <canvas ref={ref} aria-hidden className="pointer-events-none absolute inset-0 h-full w-full" />
 }
 
 function WorldCard({ body, lang }: { body: CelestialBody; lang: 'en' | 'tr' }) {
   return (
     <Link
       to={`/planet/${body.id}`}
-      className="group relative block overflow-hidden rounded-lg border border-white/10 transition-colors hover:border-holo-cyan/50 focus-visible:outline-solid focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-holo-cyan"
+      className="group relative block overflow-hidden rounded-lg border border-white/10 bg-panel/80 transition-colors hover:border-holo-cyan/50 focus-visible:outline-solid focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-holo-cyan"
     >
-      <img
-        src={`/cards/${body.id}.webp`}
-        alt=""
-        width={1200}
-        height={600}
-        loading="lazy"
-        decoding="async"
-        className="aspect-2/1 w-full object-cover transition-transform duration-500 group-hover:scale-105"
-      />
-      <div className="flex items-baseline justify-between gap-2 bg-panel/90 px-3 py-2">
+      <div className="relative aspect-2/1 w-full overflow-hidden bg-black">
+        <img
+          src={`/cards/${body.id}.webp`}
+          alt=""
+          width={1200}
+          height={600}
+          loading="lazy"
+          decoding="async"
+          className="h-full w-full object-cover transition-transform duration-500 group-hover:scale-105"
+        />
+        <div className="pointer-events-none absolute inset-0 bg-gradient-to-r from-black/65 via-transparent to-transparent" />
+        <div className="pointer-events-none absolute inset-y-2.5 left-3 flex flex-col justify-between">
+          <span className="w-fit rounded border border-holo-cyan/25 bg-black/70 px-1.5 py-0.5 font-data text-[10px] tracking-[0.2em] text-holo-cyan/90 tabular-nums">
+            {body.coordinates ?? '—'}
+          </span>
+          <span className="font-hud text-[9px] tracking-[0.24em] text-slate-400">
+            {body.renderRecipe.archetype.toUpperCase()}
+          </span>
+        </div>
+      </div>
+      <div className="flex items-baseline justify-between gap-2 px-3.5 py-2.5">
         <span className="font-display text-[13px] tracking-[0.18em] text-slate-100">
-          {L(body.names, lang).toLocaleUpperCase(lang)}
+          {L(body.names, lang).toLocaleUpperCase('en')}
         </span>
-        <span className="font-hud text-[11px] tracking-[0.2em] text-holo-cyan/70">
-          {body.coordinates ?? '—'}
+        <span className="font-hud text-[11px] text-slate-400 group-hover:text-holo-cyan">
+          {lang === 'tr' ? '3B aç' : 'Open 3D'}
         </span>
       </div>
     </Link>
@@ -104,9 +288,8 @@ function WorldCard({ body, lang }: { body: CelestialBody; lang: 'en' | 'tr' }) {
 }
 
 /** The film-style opening: a blue prologue line, then the yellow crawl that
- *  climbs into the distance. Perspective and tilt live on the wrappers; the
- *  keyframe only drives the vertical travel. Skippable by button or Escape,
- *  and never shown at all under reduced motion (the caller settles instead). */
+ *  climbs into the distance. Skippable by button or Escape, never shown under
+ *  reduced motion. */
 function OpeningCrawl({ lang, onDone }: { lang: 'en' | 'tr'; onDone: () => void }) {
   const [step, setStep] = useState<'intro' | 'scroll'>('intro')
   const paragraphs = t('crawlBody', lang).split('\n\n')
@@ -197,15 +380,21 @@ function markIntroSeen() {
 export default function Landing() {
   const lang = useApp((s) => s.lang)
   const setLang = useApp((s) => s.setLang)
+  const setEra = useApp((s) => s.setEra)
   const [featured, setFeatured] = useState<CelestialBody[] | null>(null)
   const [featuredError, setFeaturedError] = useState(false)
+  const [specimenIdx, setSpecimenIdx] = useState(0)
+  const [previewEra, setPreviewEra] = useState<Exclude<EraId, 'old-republic'>>('empire')
+
   const reduced =
     typeof window !== 'undefined' &&
     window.matchMedia('(prefers-reduced-motion: reduce)').matches
-  // 'crawl': film intro playing · 'wordmark': scan reveal · 'settled': done
   const [phase, setPhase] = useState<'crawl' | 'wordmark' | 'settled'>(
     reduced || hasSeenIntro() ? 'settled' : 'crawl',
   )
+
+  const specimen = HERO_SPECIMENS[specimenIdx]
+  const eraData = ERA_SHOWCASE[previewEra]
 
   useEffect(() => {
     let cancelled = false
@@ -224,8 +413,7 @@ export default function Landing() {
     }
   }, [])
 
-  // Warm the galaxy route (and its ~160 kB three.js chunk) during the idle
-  // landing crawl, so entering the atlas is instant instead of a cold download.
+  // Warm the galaxy route (and its three.js chunk) during idle time on the front door.
   useEffect(() => {
     const warm = () => void import('./GalaxyView')
     const win = window as unknown as {
@@ -241,7 +429,6 @@ export default function Landing() {
     }
   }, [])
 
-  // the scan reveal runs once the crawl hands off; the crawl owns its own timing
   useEffect(() => {
     if (phase !== 'wordmark') return
     const id = window.setTimeout(() => setPhase('settled'), 1500)
@@ -250,88 +437,101 @@ export default function Landing() {
 
   const finishCrawl = () => {
     markIntroSeen()
-    setPhase('wordmark')
+    setPhase('settled')
   }
 
   return (
-    <div className="h-full w-full overflow-y-auto overflow-x-hidden bg-space">
-      <section className="relative flex min-h-full flex-col items-center justify-center px-6 py-20">
+    <div className="h-full w-full overflow-y-auto overflow-x-hidden bg-space text-slate-100">
+      {/* Top quiet observatory navigation */}
+      <header className="sticky top-0 z-30 border-b border-white/6 bg-space/80 backdrop-blur-md">
+        <div className="mx-auto flex max-w-6xl items-center justify-between gap-4 px-5 py-3 sm:px-8">
+          <div className="flex items-center gap-3">
+            <span className="h-2 w-2 rounded-full bg-star-gold shadow-[0_0_10px_rgba(255,232,31,0.7)]" aria-hidden />
+            <span className="font-display text-[13px] font-bold tracking-[0.28em] text-star-gold">
+              {t('brand', lang)}
+            </span>
+          </div>
+
+          <nav className="hidden items-center gap-5 font-hud text-[12px] tracking-wide text-slate-400 md:flex">
+            <Link to="/galaxy" className="transition-colors hover:text-holo-cyan">
+              {t('galaxy', lang)}
+            </Link>
+            <Link to="/holocron" className="transition-colors hover:text-holo-cyan">
+              {t('holocron', lang)}
+            </Link>
+            <Link to="/hangar" className="transition-colors hover:text-holo-cyan">
+              {lang === 'tr' ? 'Hangar' : 'Hangar'}
+            </Link>
+            <Link to="/timeline" className="transition-colors hover:text-holo-cyan">
+              {lang === 'tr' ? 'Zaman Çizelgesi' : 'Chronology'}
+            </Link>
+            <Link to="/compare" className="transition-colors hover:text-holo-cyan">
+              {t('compare', lang)}
+            </Link>
+          </nav>
+
+          <div className="flex items-center gap-2">
+            {phase === 'settled' && !reduced && (
+              <button
+                type="button"
+                onClick={() => setPhase('crawl')}
+                className="hidden rounded border border-white/10 bg-black/30 px-2.5 py-1 font-hud text-[11px] tracking-wider text-slate-400 transition-colors hover:border-holo-cyan/40 hover:text-holo-cyan sm:inline-block"
+              >
+                ↺ {lang === 'tr' ? 'Giriş' : 'Intro'}
+              </button>
+            )}
+            <button
+              type="button"
+              onClick={() => setLang(lang === 'tr' ? 'en' : 'tr')}
+              className="rounded border border-white/12 bg-panel/80 px-2.5 py-1 font-hud text-[11px] font-semibold tracking-wider text-slate-200 transition-colors hover:border-holo-cyan/40 hover:text-holo-cyan"
+            >
+              {lang === 'tr' ? 'EN' : 'TR'}
+            </button>
+          </div>
+        </div>
+      </header>
+
+      {/* HERO: Asymmetric Astrogation Observatory */}
+      <section className="relative overflow-hidden border-b border-white/8">
         <Starfield still={reduced} />
-        {/* subtle deep-space nebula glow + holographic observatory reticle */}
         <div
           aria-hidden
           className="pointer-events-none absolute inset-0"
           style={{
-            background:
-              'radial-gradient(ellipse 68% 48% at 50% 46%, rgba(102,217,255,0.09) 0%, rgba(255,232,31,0.04) 38%, transparent 72%)',
+            background: `radial-gradient(ellipse 56% 62% at 74% 50%, ${specimen.accent}18 0%, rgba(102,217,255,0.05) 45%, transparent 74%)`,
           }}
         />
-        <svg
-          aria-hidden
-          viewBox="0 0 600 600"
-          className="pointer-events-none absolute left-1/2 top-1/2 h-[min(86vw,580px)] w-[min(86vw,580px)] -translate-x-1/2 -translate-y-1/2 opacity-[0.14]"
-        >
-          <circle cx="300" cy="300" r="260" fill="none" stroke="#66D9FF" strokeWidth="0.7" strokeDasharray="4 8" />
-          <circle cx="300" cy="300" r="196" fill="none" stroke="#66D9FF" strokeWidth="0.5" />
-          <circle cx="300" cy="300" r="132" fill="none" stroke="#FFE81F" strokeWidth="0.5" strokeDasharray="2 10" />
-          <line x1="300" y1="24" x2="300" y2="56" stroke="#66D9FF" strokeWidth="0.8" />
-          <line x1="300" y1="544" x2="300" y2="576" stroke="#66D9FF" strokeWidth="0.8" />
-          <line x1="24" y1="300" x2="56" y2="300" stroke="#66D9FF" strokeWidth="0.8" />
-          <line x1="544" y1="300" x2="576" y2="300" stroke="#66D9FF" strokeWidth="0.8" />
-        </svg>
-        {/* faint Galactic Atlas grid — the archive's own coordinate vernacular */}
         <div
           aria-hidden
-          className="pointer-events-none absolute inset-0 opacity-[0.055]"
+          className="pointer-events-none absolute inset-0 opacity-[0.045]"
           style={{
             backgroundImage:
               'linear-gradient(to right, #66D9FF 1px, transparent 1px), linear-gradient(to bottom, #66D9FF 1px, transparent 1px)',
-            backgroundSize: '88px 88px',
-            maskImage: 'radial-gradient(circle at 50% 45%, black 5%, transparent 72%)',
-            WebkitMaskImage: 'radial-gradient(circle at 50% 45%, black 5%, transparent 72%)',
+            backgroundSize: '84px 84px',
+            maskImage: 'radial-gradient(circle at 72% 48%, black 12%, transparent 72%)',
+            WebkitMaskImage: 'radial-gradient(circle at 72% 48%, black 12%, transparent 72%)',
           }}
         />
-        <div
-          aria-hidden
-          className="pointer-events-none absolute left-6 top-6 hidden font-data text-[10px] uppercase tracking-[0.28em] text-slate-500 sm:block"
-        >
-          SECTOR 00 // GALACTIC ATLAS
-        </div>
 
-        <div className="absolute right-6 top-6 z-50 flex items-center gap-2">
-          {phase === 'settled' && !reduced && (
-            <button
-              type="button"
-              onClick={() => setPhase('crawl')}
-              className="rounded border border-white/10 bg-black/30 px-2.5 py-1 font-hud text-[11px] tracking-wider text-slate-400 transition-colors hover:border-holo-cyan/40 hover:text-holo-cyan"
-            >
-              ↺ {lang === 'tr' ? 'Girişi Tekrar Oynat' : 'Replay Intro'}
-            </button>
-          )}
-          <button
-            type="button"
-            onClick={() => setLang(lang === 'tr' ? 'en' : 'tr')}
-            className="rounded border border-white/10 bg-black/30 px-2 py-1 font-hud text-[12px] font-semibold tracking-wider text-slate-300 transition-colors hover:text-holo-cyan"
-          >
-            {lang === 'tr' ? 'EN' : 'TR'}
-          </button>
-        </div>
-
-        <div className="relative z-10 flex flex-col items-center text-center">
+        <div className="relative z-10 mx-auto grid min-h-[calc(100svh-56px)] max-w-6xl items-center gap-12 px-5 py-14 sm:px-8 lg:grid-cols-[minmax(0,1.08fr)_minmax(0,0.92fr)] lg:py-16">
+          {/* Left editorial statement & navigation */}
           <div
             className={`transition-all duration-700 ${
-              phase === 'crawl' ? '-mt-10 opacity-0' : 'mt-6 opacity-100'
+              phase === 'crawl' ? '-translate-y-4 opacity-0' : 'translate-y-0 opacity-100'
             }`}
           >
-            <h1 className="relative font-display text-[clamp(2rem,8.5vw,4.6rem)] font-black leading-[0.95] tracking-[0.16em] text-star-gold drop-shadow-[0_0_28px_rgba(255,232,31,0.28)]">
+            <p className="font-hud text-[13px] tracking-[0.22em] text-holo-cyan/85">
+              {t('tagline', lang)}
+            </p>
+
+            <h1 className="relative mt-4 font-display text-[clamp(2.6rem,6.4vw,4.9rem)] font-black leading-[0.94] tracking-[0.12em] text-star-gold drop-shadow-[0_0_32px_rgba(255,232,31,0.22)]">
               GALACTIC
               <br />
               ARCHIVES
-              {/* holo scan sweep: one pass as the wordmark resolves */}
               {phase === 'wordmark' && (
                 <span
                   aria-hidden
-                  className="absolute inset-x-[-8%] top-0 h-full animate-scan"
+                  className="absolute inset-x-[-6%] top-0 h-full animate-scan"
                   style={{
                     background:
                       'linear-gradient(to bottom, transparent 0%, rgba(102,217,255,0.55) 48%, rgba(102,217,255,0.9) 50%, rgba(102,217,255,0.55) 52%, transparent 100%)',
@@ -340,57 +540,365 @@ export default function Landing() {
                 />
               )}
             </h1>
-            <p className="mt-4 font-hud text-[13px] uppercase tracking-[0.42em] text-slate-400">
-              {t('tagline', lang)}
-            </p>
-            <p className="mt-2 font-hud text-[11px] tracking-[0.26em] text-holo-cyan/75">
+
+            <p className="mt-6 max-w-[54ch] text-[15px] leading-relaxed text-slate-300 sm:text-[16px]">
               {lang === 'tr'
-                ? '88 GÖK CİSMİ · 23 HİPERUZAY ROTASI · 15 MUHAREBE'
-                : '88 CELESTIAL BODIES · 23 HYPERSPACE LANES · 15 BATTLES'}
+                ? 'Galaksi diskinden yıldız sistemine, oradan canlı GLSL atmosferli gezegen yüzeyine tek kamera uçuşuyla inin. 88 gök cismi, 23 kanon hiperuzay hattı ve kaynaklı Holocron kayıtları — tamamen tarayıcıda.'
+                : 'Fly from the galaxy disc to a star system and down to a live GLSL planet surface in one camera move. 88 celestial bodies, 23 canon hyperlanes, and sourced Holocron records — running locally in WebGL2.'}
             </p>
+
+            <div className="mt-8 flex flex-wrap gap-3">
+              <Link
+                to="/galaxy"
+                className="inline-flex items-center gap-2.5 rounded border border-star-gold/75 bg-star-gold/16 px-6 py-3 font-hud text-[13px] font-semibold tracking-[0.22em] text-star-gold shadow-[0_0_24px_rgba(255,232,31,0.12)] transition-colors hover:bg-star-gold/26 focus-visible:outline-solid focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-star-gold"
+              >
+                <HudIcon name="galaxy" className="h-4 w-4" />
+                <span>{t('exploreCta', lang)}</span>
+              </Link>
+              <Link
+                to="/holocron"
+                className="inline-flex items-center gap-2.5 rounded border border-holo-cyan/45 bg-panel/80 px-6 py-3 font-hud text-[13px] tracking-[0.22em] text-holo-cyan transition-colors hover:border-holo-cyan/75 hover:bg-holo-cyan/14 focus-visible:outline-solid focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-holo-cyan"
+              >
+                <HudIcon name="holocron" className="h-4 w-4" />
+                <span>{t('holocronCta', lang)}</span>
+              </Link>
+            </div>
+
+            {/* Archive scale figures integrated calmly without generic boxes */}
+            <dl className="mt-10 grid max-w-md grid-cols-3 gap-6 border-t border-white/10 pt-6">
+              <div>
+                <dt className="font-hud text-[11px] text-slate-400">
+                  {lang === 'tr' ? 'Gök cismi' : 'Bodies'}
+                </dt>
+                <dd className="mt-0.5 font-data text-2xl font-semibold text-slate-100 tabular-nums">88</dd>
+              </div>
+              <div>
+                <dt className="font-hud text-[11px] text-slate-400">
+                  {lang === 'tr' ? 'Hiperuzay hattı' : 'Hyperlanes'}
+                </dt>
+                <dd className="mt-0.5 font-data text-2xl font-semibold text-slate-100 tabular-nums">23</dd>
+              </div>
+              <div>
+                <dt className="font-hud text-[11px] text-slate-400">
+                  {lang === 'tr' ? 'Kanon kaydı' : 'Sourced records'}
+                </dt>
+                <dd className="mt-0.5 font-data text-2xl font-semibold text-slate-100 tabular-nums">204</dd>
+              </div>
+            </dl>
           </div>
 
-          <div
-            aria-hidden={phase !== 'settled'}
-            className={`mt-10 flex flex-col gap-3 transition-opacity duration-700 sm:flex-row ${
-              phase === 'settled' ? 'opacity-100' : 'pointer-events-none opacity-0'
-            }`}
-          >
-            <Link
-              to="/galaxy"
-              tabIndex={phase === 'settled' ? undefined : -1}
-              className="rounded border border-star-gold/60 bg-star-gold/10 px-6 py-2.5 font-hud text-[14px] tracking-[0.28em] text-star-gold transition-colors hover:bg-star-gold/20 focus-visible:outline-solid focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-star-gold"
-            >
-              {t('exploreCta', lang)}
-            </Link>
-            <Link
-              to="/holocron"
-              tabIndex={phase === 'settled' ? undefined : -1}
-              className="rounded border border-holo-cyan/40 bg-holo-cyan/5 px-6 py-2.5 font-hud text-[14px] tracking-[0.28em] text-holo-cyan transition-colors hover:bg-holo-cyan/15 focus-visible:outline-solid focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-holo-cyan"
-            >
-              {t('holocronCta', lang)}
-            </Link>
-          </div>
-        </div>
+          {/* Right: Live Astrogation Specimen Observatory */}
+          <div className="relative flex flex-col items-center">
+            <div className="relative flex aspect-square w-full max-w-[440px] items-center justify-center">
+              {/* Outer astrolabe SVG reticle */}
+              <svg
+                aria-hidden
+                viewBox="0 0 440 440"
+                className="pointer-events-none absolute inset-0 h-full w-full"
+              >
+                <circle cx="220" cy="220" r="208" fill="none" stroke="rgba(102,217,255,0.16)" strokeWidth="1" strokeDasharray="3 7" />
+                <circle cx="220" cy="220" r="184" fill="none" stroke="rgba(255,255,255,0.1)" strokeWidth="0.8" />
+                <circle cx="220" cy="220" r="154" fill="none" stroke={specimen.accent} strokeOpacity="0.32" strokeWidth="1" />
+                {/* Cardinal astrogation ticks */}
+                <line x1="220" y1="6" x2="220" y2="26" stroke="#66D9FF" strokeOpacity="0.55" strokeWidth="1" />
+                <line x1="220" y1="414" x2="220" y2="434" stroke="#66D9FF" strokeOpacity="0.55" strokeWidth="1" />
+                <line x1="6" y1="220" x2="26" y2="220" stroke="#66D9FF" strokeOpacity="0.55" strokeWidth="1" />
+                <line x1="414" y1="220" x2="434" y2="220" stroke="#66D9FF" strokeOpacity="0.55" strokeWidth="1" />
+              </svg>
 
-        <div
-          aria-hidden={phase !== 'settled'}
-          className={`absolute bottom-8 font-hud text-[11px] uppercase tracking-[0.4em] text-slate-400 transition-opacity duration-700 ${
-            phase === 'settled' ? 'opacity-100' : 'pointer-events-none opacity-0'
-          }`}
-        >
-          {t('scrollHint', lang)} ↓
+              {/* Circular planet globe specimen */}
+              <Link
+                to={`/planet/${specimen.id}`}
+                aria-label={`${specimen.names[lang]} — ${t('viewIn3d', lang)}`}
+                className="group relative block h-[66%] w-[66%] overflow-hidden rounded-full bg-black transition-transform duration-500 hover:scale-[1.03]"
+                style={{
+                  boxShadow: `0 0 60px ${specimen.accent}2e, inset -20px -14px 36px rgba(0,0,0,0.72)`,
+                }}
+              >
+                <img
+                  key={specimen.id}
+                  src={`/cards/${specimen.id}.webp`}
+                  alt={specimen.names[lang]}
+                  width={1200}
+                  height={600}
+                  className="h-full w-full scale-[1.46] object-cover object-[76%_50%] transition-transform duration-700 group-hover:scale-[1.52]"
+                />
+                <span className="pointer-events-none absolute inset-0 rounded-full ring-1 ring-inset ring-white/15" />
+              </Link>
+
+              {/* Floating specimen telemetry plate */}
+              <div className="absolute -bottom-2 left-1/2 flex w-[min(340px,94%)] -translate-x-1/2 items-center justify-between gap-3 rounded-lg border border-white/12 bg-panel/92 px-4 py-2.5 shadow-2xl backdrop-blur-md">
+                <div className="min-w-0">
+                  <div className="flex items-center gap-2">
+                    <span className="font-display text-sm font-semibold tracking-[0.18em] text-slate-100">
+                      {specimen.names[lang].toUpperCase()}
+                    </span>
+                    <span className="rounded border border-holo-cyan/25 bg-holo-cyan/8 px-1.5 py-0.5 font-data text-[10px] text-holo-cyan tabular-nums">
+                      {specimen.coord}
+                    </span>
+                  </div>
+                  <div className="mt-0.5 flex items-center gap-2 font-hud text-[11px] text-slate-400">
+                    <span>{specimen.metric[lang]}</span>
+                    <Aurebesh text={specimen.names.en} className="hidden text-[10px] text-holo-cyan/45 sm:inline" />
+                  </div>
+                </div>
+                <Link
+                  to={`/planet/${specimen.id}`}
+                  className="shrink-0 rounded border border-holo-cyan/40 bg-holo-cyan/10 px-2.5 py-1 font-hud text-[11px] tracking-wider text-holo-cyan transition-colors hover:bg-holo-cyan/20"
+                >
+                  {lang === 'tr' ? '3B Aç' : 'Open 3D'}
+                </Link>
+              </div>
+            </div>
+
+            {/* Specimen selector pills */}
+            <div
+              role="tablist"
+              aria-label={lang === 'tr' ? 'Örnek dünyalar' : 'Featured specimens'}
+              className="mt-8 flex flex-wrap justify-center gap-1.5"
+            >
+              {HERO_SPECIMENS.map((item, idx) => (
+                <button
+                  key={item.id}
+                  type="button"
+                  role="tab"
+                  aria-selected={idx === specimenIdx}
+                  onClick={() => setSpecimenIdx(idx)}
+                  className={`rounded border px-2.5 py-1 font-hud text-[11px] tracking-wide transition-colors ${
+                    idx === specimenIdx
+                      ? 'border-holo-cyan/60 bg-holo-cyan/15 text-holo-cyan'
+                      : 'border-white/10 bg-black/35 text-slate-400 hover:border-white/25 hover:text-slate-200'
+                  }`}
+                >
+                  {item.names[lang]}
+                </button>
+              ))}
+            </div>
+          </div>
         </div>
       </section>
 
-      {phase === 'crawl' && (
-        <OpeningCrawl lang={lang} onDone={finishCrawl} />
-      )}
+      {phase === 'crawl' && <OpeningCrawl lang={lang} onDone={finishCrawl} />}
 
-      <section className="mx-auto w-full max-w-5xl px-6 pb-20">
-        <h2 className="mb-5 font-hud text-[12px] uppercase tracking-[0.4em] text-slate-400">
-          {t('featuredWorlds', lang)}
-        </h2>
+      {/* BAND 2: Interactive Era Transformation Preview */}
+      <section className="border-b border-white/8 bg-[#050912]">
+        <div className="mx-auto max-w-6xl px-5 py-20 sm:px-8">
+          <div className="flex flex-wrap items-end justify-between gap-6">
+            <div className="max-w-xl">
+              <h2 className="font-display text-2xl font-bold tracking-[0.08em] text-slate-100 sm:text-3xl">
+                {lang === 'tr' ? 'Dönemi değiştirin, galaksi dönüşsün' : 'Switch the era, watch the galaxy change'}
+              </h2>
+              <p className="mt-3 text-[14px] leading-relaxed text-slate-400">
+                {eraData.summary[lang]}
+              </p>
+            </div>
+
+            <div className="flex flex-wrap items-center gap-1 rounded-lg border border-white/10 bg-panel/90 p-1">
+              {(['clone-wars', 'empire', 'new-republic'] as const).map((id) => (
+                <button
+                  key={id}
+                  type="button"
+                  onClick={() => setPreviewEra(id)}
+                  aria-pressed={previewEra === id}
+                  className={`rounded px-3 py-1.5 font-hud text-[12px] tracking-wide transition-colors ${
+                    previewEra === id
+                      ? 'bg-star-gold/20 text-star-gold'
+                      : 'text-slate-400 hover:text-slate-200'
+                  }`}
+                >
+                  {ERA_SHORT[id][lang]}
+                </button>
+              ))}
+            </div>
+          </div>
+
+          <div className="mt-8 grid gap-4 md:grid-cols-3">
+            {eraData.shifts.map((shift) => (
+              <Link
+                key={`${previewEra}-${shift.id}`}
+                to={`/planet/${shift.id}`}
+                onClick={() => setEra(previewEra)}
+                className="group overflow-hidden rounded-lg border border-white/10 bg-panel/80 transition-colors hover:border-holo-cyan/50"
+              >
+                <div className="relative aspect-16/9 w-full overflow-hidden bg-black">
+                  <img
+                    src={`/cards/${shift.id}.webp`}
+                    alt={shift.name}
+                    width={1200}
+                    height={600}
+                    loading="lazy"
+                    decoding="async"
+                    className={`h-full w-full object-cover transition-transform duration-500 group-hover:scale-105 ${
+                      shift.tone === 'red' ? 'saturate-75 contrast-110' : ''
+                    }`}
+                  />
+                  <span
+                    className={`absolute left-3 top-3 rounded border px-2 py-0.5 font-hud text-[10px] tracking-wider backdrop-blur-xs ${
+                      shift.tone === 'red'
+                        ? 'border-sith-red/60 bg-sith-red/25 text-red-200'
+                        : shift.tone === 'gold'
+                          ? 'border-star-gold/50 bg-black/75 text-star-gold'
+                          : 'border-holo-cyan/50 bg-black/75 text-holo-cyan'
+                    }`}
+                  >
+                    {shift.status[lang]}
+                  </span>
+                </div>
+                <div className="p-4">
+                  <div className="flex items-baseline justify-between gap-2">
+                    <h3 className="font-display text-base tracking-[0.12em] text-slate-100">
+                      {shift.name}
+                    </h3>
+                    <span className="font-data text-[11px] text-slate-500 tabular-nums">{shift.coord}</span>
+                  </div>
+                  <p className="mt-1.5 text-[13px] leading-relaxed text-slate-400">
+                    {shift.note[lang]}
+                  </p>
+                </div>
+              </Link>
+            ))}
+          </div>
+        </div>
+      </section>
+
+      {/* BAND 3: Archive Rooms — Real Media Editorial Grid */}
+      <section className="mx-auto max-w-6xl px-5 py-20 sm:px-8">
+        <div className="mb-10 max-w-xl">
+          <h2 className="font-display text-2xl font-bold tracking-[0.08em] text-slate-100 sm:text-3xl">
+            {lang === 'tr' ? 'Arşivin odaları' : 'Rooms inside the archive'}
+          </h2>
+          <p className="mt-2.5 text-[14px] leading-relaxed text-slate-400">
+            {lang === 'tr'
+              ? '3B atlasın yanında teknik gemi paftaları, tarihsel savaş kronolojisi, gerçek ölçekli kıyaslama masası ve iki dilli Holocron kayıtları.'
+              : 'Alongside the 3D atlas sit starship schematics, a battle chronology, a true-scale comparison desk, and a bilingual Holocron.'}
+          </p>
+        </div>
+
+        <div className="grid gap-4 md:grid-cols-12">
+          <Link
+            to="/hangar"
+            className="group relative flex min-h-[260px] flex-col justify-end overflow-hidden rounded-xl border border-white/10 bg-black md:col-span-7"
+          >
+            <img
+              src="/ships/millennium-falcon.webp"
+              alt=""
+              width={800}
+              height={450}
+              loading="lazy"
+              decoding="async"
+              className="absolute inset-0 h-full w-full object-cover opacity-75 transition-transform duration-500 group-hover:scale-105"
+            />
+            <div className="pointer-events-none absolute inset-0 bg-gradient-to-t from-black/90 via-black/35 to-transparent" />
+            <div className="relative p-6">
+              <div className="inline-flex items-center gap-1.5 font-hud text-[11px] tracking-wider text-holo-cyan">
+                <HudIcon name="hangar" className="h-3.5 w-3.5" />
+                <span>{lang === 'tr' ? 'Yıldız Gemisi Hangarı' : 'Starship Hangar'}</span>
+              </div>
+              <h3 className="mt-1.5 font-display text-xl font-semibold text-slate-100">
+                {lang === 'tr' ? 'Teknik paftalar, bileşenler ve kokpit HUD' : 'Schematics, subsystems, and cockpit HUD'}
+              </h3>
+              <p className="mt-1 max-w-md text-[13px] text-slate-300">
+                {lang === 'tr'
+                  ? 'Millennium Falcon’dan Executor’a 10 ikonik gemiyi teknik çizim ve boyut ölçeğiyle inceleyin.'
+                  : 'Inspect 10 iconic vessels from the Millennium Falcon to the Executor with schematics and scale bars.'}
+              </p>
+            </div>
+          </Link>
+
+          <Link
+            to="/timeline"
+            className="group relative flex min-h-[260px] flex-col justify-end overflow-hidden rounded-xl border border-white/10 bg-black md:col-span-5"
+          >
+            <img
+              src="/battles/battle-of-yavin.webp"
+              alt=""
+              width={800}
+              height={450}
+              loading="lazy"
+              decoding="async"
+              className="absolute inset-0 h-full w-full object-cover opacity-75 transition-transform duration-500 group-hover:scale-105"
+            />
+            <div className="pointer-events-none absolute inset-0 bg-gradient-to-t from-black/90 via-black/35 to-transparent" />
+            <div className="relative p-6">
+              <div className="inline-flex items-center gap-1.5 font-hud text-[11px] tracking-wider text-star-gold">
+                <HudIcon name="timeline" className="h-3.5 w-3.5" />
+                <span>25,000 BBY – 35 ABY</span>
+              </div>
+              <h3 className="mt-1.5 font-display text-xl font-semibold text-slate-100">
+                {lang === 'tr' ? 'Galaktik Zaman Çizelgesi' : 'Galactic Chronology'}
+              </h3>
+              <p className="mt-1 text-[13px] text-slate-300">
+                {lang === 'tr'
+                  ? '15 büyük muharebe ve siyasi dönüm noktası tek kronolojik eksende.'
+                  : '15 major battles and political turning points on one scrollable axis.'}
+              </p>
+            </div>
+          </Link>
+
+          <Link
+            to="/compare"
+            className="group flex flex-col justify-between rounded-xl border border-white/10 bg-panel/80 p-5 transition-colors hover:border-holo-cyan/50 md:col-span-4"
+          >
+            <HudIcon name="compare" className="h-5 w-5 text-holo-cyan" />
+            <div className="mt-6">
+              <h3 className="font-display text-base font-semibold text-slate-100">
+                {lang === 'tr' ? 'Gerçek Ölçekli Kıyasla' : 'True-Scale Compare'}
+              </h3>
+              <p className="mt-1 text-[13px] text-slate-400">
+                {lang === 'tr'
+                  ? 'Dört canlı 3B dünyayı, yıldız sistemini veya gemiyi yan yana karşılaştırın.'
+                  : 'Compare up to four live 3D globes, star systems, or starships side by side.'}
+              </p>
+            </div>
+          </Link>
+
+          <Link
+            to="/force"
+            className="group flex flex-col justify-between rounded-xl border border-white/10 bg-panel/80 p-5 transition-colors hover:border-holo-cyan/50 md:col-span-4"
+          >
+            <HudIcon name="force" className="h-5 w-5 text-star-gold" />
+            <div className="mt-6">
+              <h3 className="font-display text-base font-semibold text-slate-100">
+                {lang === 'tr' ? 'Güç Külliyatı' : 'Force Lore'}
+              </h3>
+              <p className="mt-1 text-[13px] text-slate-400">
+                {lang === 'tr'
+                  ? 'Jedi ve Sith öğretileri, ışık-karanlık güç yetenekleri ve ustalık basamakları.'
+                  : 'Jedi and Sith codes alongside sourced Force powers from apprentice to master.'}
+              </p>
+            </div>
+          </Link>
+
+          <Link
+            to="/watch-guide"
+            className="group flex flex-col justify-between rounded-xl border border-white/10 bg-panel/80 p-5 transition-colors hover:border-holo-cyan/50 md:col-span-4"
+          >
+            <HudIcon name="media" className="h-5 w-5 text-holo-cyan" />
+            <div className="mt-6">
+              <h3 className="font-display text-base font-semibold text-slate-100">
+                {lang === 'tr' ? 'İzleme Rehberi' : 'Watch Guide'}
+              </h3>
+              <p className="mt-1 text-[13px] text-slate-400">
+                {lang === 'tr'
+                  ? 'Filmler, animasyonlar ve Klon Savaşları için kronolojik seyir sırası.'
+                  : 'Live-action films, animation, and Clone Wars arcs in chronological order.'}
+              </p>
+            </div>
+          </Link>
+        </div>
+      </section>
+
+      {/* BAND 4: Featured Worlds Plate Index */}
+      <section className="mx-auto max-w-6xl border-t border-white/8 px-5 pb-20 pt-16 sm:px-8">
+        <div className="mb-6 flex items-baseline justify-between gap-4">
+          <h2 className="font-display text-xl font-semibold tracking-[0.1em] text-slate-100">
+            {t('featuredWorlds', lang)}
+          </h2>
+          <Link to="/holocron" className="font-hud text-[12px] text-holo-cyan hover:underline">
+            {lang === 'tr' ? 'Tüm 88 dünyayı gör' : 'View all 88 worlds'}
+          </Link>
+        </div>
+
         {featuredError ? (
           <p className="rounded-lg border border-red-400/20 bg-red-950/20 px-4 py-3 font-hud text-xs text-red-300">
             {lang === 'tr' ? 'Öne çıkan dünyalar yüklenemedi.' : 'Failed to load featured worlds.'}
@@ -412,9 +920,11 @@ export default function Landing() {
             ))}
           </div>
         )}
-        <p className="mt-14 max-w-2xl font-hud text-[11px] leading-relaxed text-slate-400">
-          {t('disclaimer', lang)}
-        </p>
+
+        <footer className="mt-16 border-t border-white/8 pt-6 font-hud text-[11px] leading-relaxed text-slate-400">
+          <p>{t('sources', lang)}</p>
+          <p className="mt-1 max-w-2xl text-slate-500">{t('disclaimer', lang)}</p>
+        </footer>
       </section>
     </div>
   )
